@@ -7,7 +7,7 @@ window.SITE = {
   tagline: 'I design and build resiliency systems for real-time payments, then experiment on the side with ML, analytics, and projects rooted in sport and motion.',
   email: 'jamesponwith@gmail.com',
   github: 'https://github.com/jamesponwith',
-  linkedin: 'https://www.linkedin.com/in/james-ponwith24/',
+  linkedin: 'https://www.linkedin.com/in/james-ponwith/',
   resume: '/assets/Resume/Resume_James_Ponwith.pdf',
   portrait: '/assets/img/JandE.JPEG',
   about: [
