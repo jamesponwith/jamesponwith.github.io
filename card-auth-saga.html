@@ -22,10 +22,10 @@
 <body>
 <a class="back" href="/">← James Ponwith</a>
 <h1>card-auth-saga: card authorization as a Temporal saga</h1>
-<p class="meta">Oct 27, 2026 · 6 min read</p>
+<p class="meta">Oct 27, 2026 · 7 min read</p>
 <div class="tldr"><b>TL;DR</b><ul>
-<li>A card issuer's backend in Go: one Temporal workflow per authorization, one per card's statement cycle, a nightly auditor, and a double-entry MySQL ledger where every posting sums to zero.</li>
-<li>Temporal took the orchestration off my hands but not the ledger. With the row lock removed, MySQL accepted 20 holds worth 200 against a limit of 100, in 3 of 3 runs. With it, exactly 10 get through.</li>
+<li>A card issuer's backend in Go: one Temporal workflow per authorization, one per card's statement cycle, one per subscription, a nightly auditor, and a double-entry MySQL ledger where every posting sums to zero.</li>
+<li>Temporal took the orchestration off my hands but not the ledger, and not the network's decision deadline. With the row lock removed, MySQL accepted 20 holds worth 200 against a limit of 100, in 3 of 3 runs. With it, exactly 10 get through.</li>
 <li>Under load at 50-way concurrency, 400 simultaneous auths on one card approve exactly 5 (the velocity limit), and the audit afterwards is clean.</li>
 </ul></div>
 
@@ -36,7 +36,7 @@ survive retries, crashes and duplicate messages without posting money twice or l
 <p>At Capital One I built resiliency machinery for card authorizations the hard way: distributed leases
 on DynamoDB, and retry and failover logic we wrote and operated ourselves. This project asks a narrower
 question: how much of that does a durable-execution engine take off your hands, and what still has to be
-designed carefully? The answer turned out to be "the orchestration, but not the ledger".</p>
+designed carefully? The answer: the orchestration, but not the ledger.</p>
 
 <figure>
 <img src="/assets/demos/card-auth-saga-demo.gif" alt="Terminal recording of one card's story printed from real ledger postings: a $400 hold approved, raised $100, captured in two shipments, a crash after the last write that does not double-post, rewards, a refund and chargeback clawing points back, a velocity decline, and a balanced audit" loading="lazy">
@@ -46,10 +46,11 @@ designed carefully? The answer turned out to be "the orchestration, but not the 
 <h2>Shape</h2>
 <figure>
 <svg class="diagram" viewBox="0 0 560 520" role="img" aria-labelledby="cas-t">
-<title id="cas-t">Architecture: the card network sends an authorize update to a per-auth AuthorizeWorkflow; its activities post to a MySQL double-entry ledger; a per-card StatementWorkflow and a scheduled AuditWorkflow also use the ledger; the audit's findings surface on /healthz, which the Operate prober watches.</title>
+<title id="cas-t">Architecture: the card network, and a per-subscription SubscriptionWorkflow acting like one, send an authorize update to a per-auth AuthorizeWorkflow; its activities post to a MySQL double-entry ledger; a per-card StatementWorkflow and a scheduled AuditWorkflow also use the ledger; the audit's findings surface on /healthz, which the Operate prober watches.</title>
 <defs><marker id="cas-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
 <g fill="none" stroke="currentColor" stroke-width="1.5">
 <rect x="170" y="8" width="220" height="44" rx="3"/>
+<rect x="10" y="8" width="140" height="44" rx="3"/>
 <rect x="10" y="100" width="540" height="130" rx="3" stroke="var(--acc)" stroke-width="2"/>
 <rect x="26" y="150" width="150" height="62" rx="3"/>
 <rect x="205" y="150" width="150" height="62" rx="3"/>
@@ -61,6 +62,7 @@ designed carefully? The answer turned out to be "the orchestration, but not the 
 </g>
 <g stroke="currentColor" stroke-width="1.5" marker-end="url(#cas-a)">
 <line x1="280" y1="52" x2="280" y2="98"/>
+<line x1="80" y1="52" x2="80" y2="98"/>
 <line x1="176" y1="181" x2="203" y2="181"/>
 <line x1="355" y1="181" x2="382" y2="181"/>
 <line x1="280" y1="230" x2="280" y2="386"/>
@@ -70,6 +72,8 @@ designed carefully? The answer turned out to be "the orchestration, but not the 
 </g>
 <g font-size="13" fill="currentColor" text-anchor="middle">
 <text x="280" y="35" font-weight="700">Card network / CLI</text>
+<text x="80" y="27" font-weight="700">Subscriptions</text>
+<text x="80" y="43" font-size="11">charge like a network</text>
 <text x="292" y="80" text-anchor="start" font-size="11" fill="var(--acc)" font-family="JetBrains Mono, monospace">authorize (Update-with-Start)</text>
 <text x="280" y="126" font-weight="700">AuthorizeWorkflow · one per auth</text>
 <text x="101" y="176" font-weight="700">Hold</text>
@@ -91,11 +95,13 @@ designed carefully? The answer turned out to be "the orchestration, but not the 
 <figcaption>Workflows hold the process; the ledger holds the money. Every posting is keyed by workflow and step, so a retried activity hits the unique index and becomes a no-op.</figcaption>
 </figure>
 <ul>
-<li><strong>One workflow per authorization</strong> (<code>AuthorizeWorkflow</code>), which lives as long as the transaction. An <code>authorize</code> update, sent with Update-with-Start, returns approve or decline as soon as the hold is placed, with a reason: over the limit, velocity, frozen, closed, or unknown card. The hold takes increments and partial captures until a final capture, a reversal, or a 7-day timer closes it. After capture it takes refunds and disputes.</li>
+<li><strong>One workflow per authorization</strong> (<code>AuthorizeWorkflow</code>), which lives as long as the transaction. An <code>authorize</code> update, sent with Update-with-Start, returns approve or decline as soon as the hold is placed, with a reason: over the limit, velocity, frozen, closed, replaced or unknown card, or a blocked merchant. The hold takes increments and partial captures until a final capture, a reversal, or a 7-day timer closes it. After capture it takes refunds and disputes.</li>
 <li><strong>One workflow per card for statements</strong> (<code>StatementWorkflow</code>). Each run is one cycle: daily balance samples, a late fee on the due day, and interest on the average daily balance at close. Then it continues as new, so history never grows past a cycle.</li>
+<li><strong>One workflow per subscription</strong> (<code>SubscriptionWorkflow</code>). Each 30-day cycle charges the card through an ordinary authorize and capture, so limits, velocity, rewards and refunds all apply. A declined charge retries on days 1, 3 and 7, then lapses. Cardholders can list a card's subscriptions and stop one by blocking its merchant.</li>
 <li><strong>A nightly auditor</strong> (<code>AuditWorkflow</code> on a Temporal Schedule) checks the ledger's invariants and looks for stuck or failed workflows. <code>/healthz</code> reports any findings, so the Operate stage's prober turns them into incidents.</li>
 <li><strong>Compensations, not mutations.</strong> Reversals, failed captures, refunds, provisional credits and rebills each post new balancing entries. History is never edited.</li>
-<li><strong>Rewards in points</strong>, funded by the brand partner's account, so points balance the same way money does.</li>
+<li><strong>Rewards in points</strong>, funded by the brand partner's account, so points balance the same way money does. Points redeem as a statement credit at 1 point per cent.</li>
+<li><strong>Card replacement.</strong> A lost card gets a new number on the same account. The limit, balance, statement cycle, points and subscriptions carry over, and the old number declines.</li>
 </ul>
 
 <h2>What Temporal did not solve</h2>
@@ -118,10 +124,17 @@ code is single-threaded, but every activity is a yield point, so a second captur
 validator while the first was still posting. Each step now claims its share before its first activity:
 a capture or release marks the hold busy, and a refund reserves its amount and ID. The test environment
 can't produce these races, since activities there take no time, so a drill with a slow ledger forces them.</p>
+<p><strong>The decision deadline.</strong> A network waits about 2 seconds for a decision, then declines
+the auth itself and sends a timeout reversal. The workflow can't enforce that deadline: the time is lost
+before its code runs (a task queued behind a busy worker) or inside a local activity, which a timer can't
+interrupt. So the deadline belongs to the caller, as it does on real networks, and the issuer's job is to
+make the reversal safe whenever it lands. Before the hold, none is placed. While the hold is being placed,
+it's released as soon as it lands. After a decline, there's nothing to undo. Each auth ID runs once, so the
+network's own request, arriving late, starts nothing.</p>
 
 <h2>Evidence</h2>
 <h3>Failure drills</h3>
-<p>The drills run the real worker against a real Temporal dev server, on the in-memory ledger or on MySQL.
+<p>Nineteen drills run the real worker against a real Temporal dev server, on the in-memory ledger or on MySQL.
 Each checks exact balances afterwards, then replays the recorded history. A selection:</p>
 <table>
 <thead><tr><th>Drill</th><th>What happens</th><th>Result</th></tr></thead>
@@ -131,6 +144,7 @@ Each checks exact balances afterwards, then replays the recorded history. A sele
 <tr><td>Activity times out after writing</td><td>The ledger commits, then stalls past a 1s activity timeout, so Temporal retries</td><td>Every step posts exactly once</td></tr>
 <tr><td>Increments and split capture</td><td>+$200 approved, +$500 declined by the limit, $300 partial, $250 final</td><td>$550 captured, last $50 released, 550 points</td></tr>
 <tr><td>Disputes</td><td>One contested and won, one never answered, one contested and lost</td><td>$250 charged back, $50 rebilled, 150 points kept</td></tr>
+<tr><td>Decision deadline</td><td>Every hold stalls 1.5s after posting; the network gives up at 300ms. Reversals land before, during and after the decision</td><td>Each auth ran once; nothing held</td></tr>
 <tr><td>Updates mid-step</td><td>Every write stalls 1.5s; a refund sent the moment its capture returns, twice with one update ID, as the 1s window closes</td><td>One refund; points clawed back; a new update ID for the same refund is rejected</td></tr>
 </tbody>
 </table>
@@ -170,6 +184,11 @@ with medians of 0.7–1.2s:</p>
 <p>Production runs on shared CPUs, so it has the first two fixes but not the third. Dedicated CPUs cost
 about $90/month for the three machines against about $10/month now; that's the change to make before
 real traffic.</p>
+<p>Production's backups are drilled too. Once a month, a restore drill restores the latest MySQL and
+Temporal snapshots into throwaway apps and checks that the ledger balances, the schema matches and
+Temporal still holds its workflows. Before a release, the same drill can run the new commit as a worker
+on that copy: it checks that the schema migrates, that every running workflow replays, that the audit is
+clean, and that an authorize and a subscription still go through. Nothing it runs reaches production.</p>
 
 <h2>Run it</h2>
 <pre><code>brew install temporal          # one-time: Temporal CLI
@@ -180,6 +199,8 @@ docker run -d --name cas-mysql -e MYSQL_ROOT_PASSWORD=cas -e MYSQL_DATABASE=cas 
 export CAS_MYSQL_DSN='root:cas@tcp(127.0.0.1:3307)/cas'
 go test ./...                  # adds the ledger contract, migrations and drills against MySQL
 
+go run . set-limit card-1 100000   # with MySQL: create the card ($1,000.00) and its statement cycle
+go run . set-rate shell 3          # 3 points per $1 at shell
 go run .                       # worker on task queue card-auth
 go run . authorize auth-9 card-1 shell 1000   # approved, declined (Reason), or Timeout and reversed
 go run . audit                 # "audit: clean", or the findings and exit 1</code></pre>

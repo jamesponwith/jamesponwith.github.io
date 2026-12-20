@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PoseNet — Image &amp; Webcam Demo · James Ponwith</title>
-  <meta name="description" content="In-browser human pose estimation demo built with TensorFlow.js and PoseNet." />
+  <meta name="description" content="Run PoseNet human pose estimation in your browser with TensorFlow.js, on a tennis backhand or your own webcam, entirely on-device." />
 <link rel="canonical" href="https://jamesponwith.github.io/posenetdemo.html">
 <meta property="og:title" content="PoseNet — Image &amp; Webcam Demo">
-<meta property="og:description" content="In-browser human pose estimation demo built with TensorFlow.js and PoseNet.">
+<meta property="og:description" content="Run PoseNet human pose estimation in your browser with TensorFlow.js, on a tennis backhand or your own webcam, entirely on-device.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jamesponwith.github.io/posenetdemo.html">
 <meta property="og:image" content="https://jamesponwith.github.io/assets/img/posenetgif-poster.jpg">
@@ -31,36 +31,33 @@ button:disabled{opacity:.4;cursor:default}
 <a class="back" href="/">← James Ponwith</a>
 <h1>PoseNet — Image &amp; Webcam Demo</h1>
 <p class="meta">Project · Motion &amp; web ML · JavaScript · TensorFlow.js · PoseNet · Webcam</p>
-<p>In-browser pose estimation using TensorFlow.js PoseNet. This page includes a still-image demo (tennis backhand)
-and a live webcam demo — both run entirely on-device and draw keypoints + skeleton overlays without sending
-any pixels to a server.</p>
+<p>Pose estimation in the browser with TensorFlow.js PoseNet. This page has two demos: a still image of a
+tennis backhand and your live webcam. Both run on-device and draw keypoints and a skeleton over the input;
+no pixels are sent to a server.</p>
 
 <figure>
   <video src="assets/img/posenetgif.mp4" poster="assets/img/posenetgif-poster.jpg" muted loop playsinline autoplay aria-label="PoseNet demo in the browser"></video>
-  <figcaption>Sample of PoseNet tracking keypoints on a moving subject. The actual demo runs live in the browser against your own camera feed.</figcaption>
+  <figcaption>PoseNet tracking keypoints on a moving subject. The webcam demo below does the same with your camera.</figcaption>
 </figure>
 
 <h2>What this demo does</h2>
-<p>The PoseNet demo uses the browser's camera feed as input into TensorFlow.js' PoseNet model.
-For each frame, PoseNet returns a set of keypoints for major joints (shoulders, hips, knees, etc.).
-Those keypoints are drawn on top of the video, giving a live view of how the model perceives your posture.</p>
+<p>For each image or video frame, PoseNet returns keypoints for major joints (shoulders, hips, knees and so on),
+each with a confidence score. The page draws keypoints scoring 0.35 or higher, and the skeleton lines between
+them, on a canvas over the input: a live view of how the model reads your posture.</p>
 
 <h3>Implementation notes</h3>
 <ul>
-  <li>Still-image and live webcam input.</li>
-  <li>Frames piped into PoseNet using TensorFlow.js, all on-device.</li>
-  <li>Skeleton and keypoints drawn to a canvas overlay.</li>
-  <li>Performance tuned by adjusting input resolution and stride.</li>
+  <li>MobileNetV1 backbone (0.75 multiplier, output stride 16), single-pose estimation.</li>
+  <li>The still image runs at 513×513 input; the webcam drops to 257×257 to keep per-frame inference fast.</li>
+  <li>The webcam view is mirrored, and PoseNet flips its keypoints to match.</li>
 </ul>
 
 <h3>Why it exists</h3>
-<p>This project sits at the intersection of motion and engineering. It's a playground for thinking
-about posture, movement quality, and how real-time inference might support training, coaching,
-or interactive sport experiences in the browser.</p>
+<p>It sits where motion meets engineering: a playground for thinking about posture, movement quality, and how
+real-time inference in the browser might support training, coaching, or interactive sport.</p>
 
 <h2>PoseNet on a still image</h2>
-<p>This runs PoseNet once against an action shot and overlays detected keypoints + skeleton.
-(Tip: if you replace the image, keep the same aspect ratio for best alignment.)</p>
+<p>Runs PoseNet once on an action shot and overlays the detected keypoints and skeleton.</p>
 <p><button id="runPose">Run PoseNet</button><button id="clearPose">Clear</button></p>
 <div class="stage">
   <img id="poseImage" src="assets/img/nate_p_backhand.jpg" alt="Tennis backhand still image for PoseNet" loading="lazy" decoding="async">
@@ -69,8 +66,8 @@ or interactive sport experiences in the browser.</p>
 <p id="poseStatus" class="foot">Ready. Click “Run PoseNet”.</p>
 
 <h2>PoseNet live — your webcam</h2>
-<p>Runs PoseNet on every frame of your camera feed, fully on-device — nothing is recorded or uploaded.
-Your browser will ask for camera permission.</p>
+<p>Runs PoseNet on every frame of your camera feed. Nothing is recorded or uploaded. Your browser will ask
+for camera permission.</p>
 <p><button id="startCam">Start camera</button><button id="stopCam" disabled>Stop</button></p>
 <div class="stage">
   <video id="camVideo" autoplay playsinline muted></video>

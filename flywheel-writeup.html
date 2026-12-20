@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>An agentic development flywheel for one — James Ponwith</title>
-<meta name="description" content="The Capital One development flywheel, rebuilt lean for one person and a coding agent.">
+<meta name="description" content="The Capital One development flywheel rebuilt lean for one person and coding agents, and what an audit of its own claims found.">
 <link rel="canonical" href="https://jamesponwith.github.io/flywheel-writeup.html">
 <meta property="og:title" content="An agentic development flywheel for one">
-<meta property="og:description" content="The Capital One development flywheel, rebuilt lean for one person and a coding agent.">
+<meta property="og:description" content="The Capital One development flywheel rebuilt lean for one person and coding agents, and what an audit of its own claims found.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://jamesponwith.github.io/flywheel-writeup.html">
 <meta property="og:image" content="https://jamesponwith.github.io/assets/img/JandE.JPEG">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="article:published_time" content="2026-08-15">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "An agentic development flywheel for one", "description": "The Capital One development flywheel, rebuilt lean for one person and a coding agent.", "datePublished": "2026-08-15", "image": "https://jamesponwith.github.io/assets/img/JandE.JPEG", "url": "https://jamesponwith.github.io/flywheel-writeup.html", "author": {"@type": "Person", "name": "James Ponwith", "url": "https://jamesponwith.github.io/"}}</script>
+<meta property="article:modified_time" content="2026-12-20">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "An agentic development flywheel for one", "description": "The Capital One development flywheel rebuilt lean for one person and coding agents, and what an audit of its own claims found.", "datePublished": "2026-08-15", "dateModified": "2026-12-20", "image": "https://jamesponwith.github.io/assets/img/JandE.JPEG", "url": "https://jamesponwith.github.io/flywheel-writeup.html", "author": {"@type": "Person", "name": "James Ponwith", "url": "https://jamesponwith.github.io/"}}</script>
 <link rel="icon" href="assets/img/teddy_bear.PNG">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>try{var t=localStorage.getItem('ed-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -22,11 +23,12 @@
 <body>
 <a class="back" href="/">← James Ponwith</a>
 <h1>An agentic development flywheel for one</h1>
-<p class="meta">Aug 15, 2026 · 3 min read</p>
+<p class="meta">Aug 15, 2026 · updated Dec 20, 2026 · 5 min read</p>
 <div class="tldr"><b>TL;DR</b><ul>
-<li>The Capital One development flywheel (Intent, Build, Validate, Release, Learn) rebuilt for one person and a coding agent, as Go and Python template repos.</li>
-<li>The gates stay hard but cheap: pre-commit in about a second, a ~30-second PR pipeline, AI review in a local pre-push hook, a 59-second tag-to-release, and weekly public DORA metrics.</li>
-<li>Two pilots ran through it: the LLM router to v0.1.0 in eleven gated PRs, and the tennis RL agent through three completed phases.</li>
+<li>The Capital One development flywheel rebuilt for one person and coding agents as Go and Python template repos, now in six stages: Intent, Build, Validate, Release, Operate, Learn.</li>
+<li>The gates stay hard but cheap: a ~1.5-second pre-commit, a ~30-second PR gate, a 59-second tag-to-release and weekly public DORA metrics. AI review runs inside the agent's own loop.</li>
+<li>Two pilots ran through it: the LLM router (v0.1.0 at PR #8, 22 merged PRs) and the tennis RL agent (through Phase 2 and into self-play, 30 merged PRs).</li>
+<li>An audit of my own claims found two gates that had never run, a monitor that published a 200% change-failure rate, and two metrics that flattered me. Each is now fixed, switched off or retracted.</li>
 </ul></div>
 <p>At Capital One I worked inside a development flywheel: intent artifacts fed
 an agent-assisted build loop, a PR pipeline gated everything, releases
@@ -34,36 +36,39 @@ promoted only what had proven itself, and DORA metrics fed back into what we
 built next. It ran across hundreds of engineers and a platform team.</p>
 <p>The question that followed me out the door: how much of that survives when
 the team is one person and a coding agent?</p>
-<p>Almost all of it. The catch is ruthlessness about what each stage costs to
-keep running. This is the working system:
+<p>Almost all of it, if you are ruthless about what each stage costs to keep
+running. This is the working system:
 <a href="https://github.com/jamesponwith/flywheel-template">flywheel-template</a> (Go)
 and <a href="https://github.com/jamesponwith/flywheel-template-py">flywheel-template-py</a>
-(Python), template repos carrying all five stages, plus two pilot projects
-built entirely inside them — an
+(Python), template repos carrying all six stages, plus two pilot projects
+built entirely inside them: an
 <a href="https://github.com/jamesponwith/llm-resiliency-router">LLM resiliency router</a>
 and a <a href="https://github.com/jamesponwith/brax-tennis-rl">reinforcement-learning tennis agent</a>.</p>
-<h2>The five stages, translated</h2>
+<h2>The six stages, translated</h2>
 <figure>
 <svg class="diagram" viewBox="0 0 680 150" role="img" aria-labelledby="fw-t fw-d" font-family="'JetBrains Mono',ui-monospace,monospace" font-size="12">
-<title id="fw-t">The five flywheel stages</title>
-<desc id="fw-d">Intent, Build, Validate, Release and Learn in sequence, with Learn's DORA metrics feeding back into Intent.</desc>
+<title id="fw-t">The six flywheel stages</title>
+<desc id="fw-d">Intent, Build, Validate, Release, Operate and Learn in sequence, with Learn's DORA metrics feeding back into Intent.</desc>
 <defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
 <g fill="none" stroke="currentColor" stroke-width="1.2">
-<rect x="4" y="20" width="120" height="56" rx="3"/>
-<rect x="143" y="20" width="120" height="56" rx="3"/>
-<rect x="282" y="20" width="120" height="56" rx="3"/>
-<rect x="421" y="20" width="120" height="56" rx="3"/>
-<rect x="560" y="20" width="116" height="56" rx="3" stroke="var(--acc)" stroke-width="1.6"/>
-<path d="M124 48H140" marker-end="url(#fa)"/><path d="M263 48H279" marker-end="url(#fa)"/>
-<path d="M402 48H418" marker-end="url(#fa)"/><path d="M541 48H557" marker-end="url(#fa)"/>
-<path d="M618 76V116H64V79" stroke="var(--acc)" marker-end="url(#fa)"/>
+<rect x="6" y="20" width="98" height="56" rx="3"/>
+<rect x="120" y="20" width="98" height="56" rx="3"/>
+<rect x="234" y="20" width="98" height="56" rx="3"/>
+<rect x="348" y="20" width="98" height="56" rx="3"/>
+<rect x="462" y="20" width="98" height="56" rx="3"/>
+<rect x="576" y="20" width="98" height="56" rx="3" stroke="var(--acc)" stroke-width="1.6"/>
+<path d="M104 48H117" marker-end="url(#fa)"/><path d="M218 48H231" marker-end="url(#fa)"/>
+<path d="M332 48H345" marker-end="url(#fa)"/><path d="M446 48H459" marker-end="url(#fa)"/>
+<path d="M560 48H573" marker-end="url(#fa)"/>
+<path d="M625 76V116H55V79" stroke="var(--acc)" marker-end="url(#fa)"/>
 </g>
 <g fill="currentColor" text-anchor="middle">
-<text x="64" y="45" font-weight="500">Intent</text><text x="64" y="62" font-size="10" opacity=".65">SPEC · beads</text>
-<text x="203" y="45" font-weight="500">Build</text><text x="203" y="62" font-size="10" opacity=".65">pre-commit ~1s</text>
-<text x="342" y="45" font-weight="500">Validate</text><text x="342" y="62" font-size="10" opacity=".65">PR gate ~30s</text>
-<text x="481" y="45" font-weight="500">Release</text><text x="481" y="62" font-size="10" opacity=".65">goreleaser</text>
-<text x="618" y="45" font-weight="500">Learn</text><text x="618" y="62" font-size="10" opacity=".65">weekly DORA</text>
+<text x="55" y="45" font-weight="500">Intent</text><text x="55" y="62" font-size="10" opacity=".65">SPEC · beads</text>
+<text x="169" y="45" font-weight="500">Build</text><text x="169" y="62" font-size="10" opacity=".65">pre-commit</text>
+<text x="283" y="45" font-weight="500">Validate</text><text x="283" y="62" font-size="10" opacity=".65">PR gate ~30s</text>
+<text x="397" y="45" font-weight="500">Release</text><text x="397" y="62" font-size="10" opacity=".65">goreleaser</text>
+<text x="511" y="45" font-weight="500">Operate</text><text x="511" y="62" font-size="10" opacity=".65">SLO · prober</text>
+<text x="625" y="45" font-weight="500">Learn</text><text x="625" y="62" font-size="10" opacity=".65">weekly DORA</text>
 <text x="340" y="136" font-size="11" opacity=".65">DORA feeds back into what gets built next</text>
 </g>
 </svg>
@@ -74,51 +79,100 @@ with one rule: no bead, no build. Intent is a file the agent loads, not a
 meeting.</p>
 <p><strong>Build.</strong> Claude Code under a standing YAGNI discipline: stdlib first,
 shortest working diff, deliberate shortcuts marked in comments. Pre-commit
-runs fmt, vet, and short tests in about a second. Speed is a feature — when
+runs fmt, vet and short tests in about 1.5 seconds. Speed is a feature: when
 the tennis project's test suite grew a two-minute physics compile, the gate
 got a fast lane the same day, because a slow gate is a skipped gate.</p>
 <p><strong>Validate.</strong> The PR pipeline: lint plus tests, green in ~30 seconds, no
-green no merge. The one deliberate departure from the Capital One (C1) shape: AI code
-review runs <em>locally, in a pre-push git hook</em> — no CI minutes, no API-key
-secrets, and findings land before the PR exists. It's advisory; I'm the
-merge authority. It earns its keep: across the pilots it caught duplicated
-types, dead config knobs, and a config bug that would have wasted an
-hour-long training run.</p>
+green no merge. The one deliberate departure from the Capital One shape: AI code
+review runs <em>locally, inside the agent's own loop</em>, so there are no CI minutes,
+no API-key secrets, and findings land before the PR exists. It's advisory;
+I'm the merge authority. On the tennis project it caught a trainer that
+wasn't passing a new config knob, which would have wasted an hour-long
+training run. Every finding now goes into a ledger with what became of it,
+rejections included.</p>
 <p><strong>Release.</strong> Semver tag → goreleaser → binaries and changelog, 59 seconds
 end to end. A deploy script pulls the release asset and restarts a systemd
 unit. Verified against a real release the day it shipped.</p>
-<p><strong>Learn.</strong> ~150 lines of Go pull deploy frequency, lead time, change-failure
-rate, and MTTR from the GitHub API. A weekly Action commits the snapshot
-back to each repo — the file's git history <em>is</em> the trend line — and a
-<a href="dora.html">public dashboard</a> renders all of
-it. Public DORA metrics for personal projects: unusual, and it closes the
-loop in the open.</p>
+<p><strong>Operate.</strong> The stage I didn't know was missing until the metrics lied:
+an SLO file, a prober, and a <code>/healthz</code> endpoint. A sustained breach
+files an incident and recovery closes it. Against a live router it did
+exactly that with no human involved: process killed, incident filed, process
+restored, incident closed. At Capital One someone else owned production
+telemetry. Solo, nobody is watching unless something watches.</p>
+<p><strong>Learn.</strong> A Go collector pulls deploy frequency, lead time, change-failure
+rate and MTTR from the GitHub API. It started at about 150 lines and is about
+450 now that it also measures the agents, and reports <code>measurable: false</code>
+with a reason when it can't. A weekly Action commits the snapshot back to each
+repo, so the file's git history <em>is</em> the trend line, and a
+<a href="dora.html">public dashboard</a> renders all of it.</p>
 <h2>What the pilots proved</h2>
-<p>The router went from template to released v0.1.0 — priority failover,
-quality canaries, learn/action modes, hedging — through eleven gated PRs.
-The tennis agent went from spec to three completed phases (95.2%
-interception, 71.7% returns, self-play rallies that lengthen across
-generations) through twenty-three more. Bootstrapping the tennis project
+<p>The router went from template to released v0.1.0, with priority failover,
+quality canaries, learn/action modes and hedging, in eight gated PRs; it has
+22 merged PRs now. The tennis agent went from spec through Phase 2 (95.2%
+interception, 71.7% returns) and into self-play, where mean rally length grew
+across two league generations, in 30 more. Bootstrapping the tennis project
 from the Python template took <strong>2 minutes 55 seconds</strong> against a 30-minute
 budget. Every resilience and RL claim in both repos has a recorded demo or
 a curve behind it.</p>
 <h2>What transferred, what didn't</h2>
 <p>Transferred: intent-as-files, the fast inner loop, hard PR gates,
 observe-before-act rollout (the router ships in learn mode and earns the
-right to act — the C1 rollout story in miniature), DORA as the feedback
-signal.</p>
-<p>Adapted: AI review moved from the pipeline to the laptop. The component
-suite runs in-process against a chaos harness instead of docker-compose.</p>
-<p>Dropped: orchestration dashboards, agent fleets, inter-agent protocols. The
-personal version must stay cheap enough to actually use. Standing rule: if
-a gate gets bypassed twice, delete it or automate it — a
-documented-but-ignored process is worse than none.</p>
+right to act, the Capital One rollout story in miniature), DORA as the
+feedback signal.</p>
+<p>Adapted: AI review moved from the pipeline into the agent's loop. The
+component suite runs in-process against a chaos harness instead of
+docker-compose.</p>
+<p>Dropped, then un-dropped: orchestration, agent fleets, inter-agent
+protocols. I ruled all three out at the start because the personal version
+had to stay cheap enough to use. That rule named a category but justified a
+cost. At one project, "don't orchestrate" and "stay cheap" pointed the same
+way; at five repos, keeping five queues moving by hand became the expensive
+option. So the ban became a budget: every stage declares what it costs, and
+anything over budget for two consecutive retros gets deleted or automated.
+The constraint that binds is review capacity, not compute, so the nightly
+fleet is sized to what I can review in a morning.</p>
+<p>The first retro applied that test honestly. The cheap half (gates, CI,
+release, templates, beads) costs almost nothing and works. The expensive half
+(coordinator, roles, message contract, file reservations, cost accounting)
+had by then produced one merged PR and zero unattended nights. Builders have
+since run on a schedule and opened green PRs, but the run digests in the repo
+never show the seven consecutive green nights I set as the bar.</p>
+<p>Standing rule underneath all of it: if a gate gets bypassed twice, delete
+it or automate it. A documented-but-ignored process is worse than none.</p>
+<h2>What an audit of my own claims found</h2>
+<p>An adversarial review of the project's published claims turned up the
+failures this system exists to prevent, committed by the system itself.</p>
+<ul>
+<li><strong>The Build gate had never run.</strong> <code>lefthook.yml</code> existed in
+all five repos, but lefthook was installed nowhere, and in three of them
+beads had quietly claimed the hooks path. The config was correct, so it looked fine. The
+install script now ends by committing deliberately unformatted code and
+failing unless the gate rejects it.</li>
+<li><strong>The pre-push AI review panel had never run.</strong> Git hands a pre-push
+hook its ref list on stdin; the agent CLI read that as its prompt, died, and
+an <code>|| true</code> swallowed the error every time. Once fixed, its first
+real run caught a bug in the Build-gate repair. It also took 482 seconds,
+got bypassed six times in one afternoon by the person who wrote the rule,
+and moved into the agent's loop.</li>
+<li><strong>Operate manufactured a 200% change-failure rate.</strong> Pointed at an
+address a GitHub runner couldn't reach, it filed incidents that could never
+close, and the router's public DORA file counted them. Its schedule is off
+until there is a real host to watch.</li>
+<li><strong>Two agent metrics flattered me.</strong> I published a 100% first-pass
+gate rate and zero median rework. The first read check state after reruns;
+the second counted commits in a squash-merge workflow where they are always
+authored before the PR opens. Both now report <code>measurable: false</code>.
+The PR counts I published were also short by twelve.</li>
+</ul>
 <h2>The part that surprised me</h2>
 <p>The stages audit each other. CI caught a test race the local suite never
 hit. The AI reviewer flagged code the linter loved. A demo recording exposed
 a rendering bug no test would ever find. One person plus an agent doesn't
-get a team's diversity of eyes — but a well-built loop manufactures a
+get a team's diversity of eyes, but a well-built loop manufactures a
 surprising amount of it.</p>
+<p>The audit taught the converse: an advisory gate that is broken looks
+exactly like one that found nothing. A gate you haven't watched fail is a
+gate you don't have.</p>
 <p class="foot">Writeups on the projects built in it: <a href="llm-router-lessons.html">What a $780B payment system taught me about serving LLMs</a> · <a href="tennis-part1.html">Teaching an agent to play tennis in JAX</a>. Code: <a href="https://github.com/jamesponwith/agentic-flywheel">agentic-flywheel</a></p>
 </body>
 </html>

@@ -61,13 +61,14 @@ if not cfg.net:  # Phase 1: episode ends at contact
 <p><strong>The backend that couldn't bounce.</strong> My spec required a bounce-fidelity
 smoke test before committing to a physics backend. Good thing: the
 <code>positional</code> backend ignores restitution entirely — a ball dropped from 1m
-never leaves the floor. Disqualified by a 40-line script.</p>
+never leaves the floor. Disqualified by one smoke script,
+<a href="https://github.com/jamesponwith/brax-tennis-rl/blob/main/tools/bounce_smoke.py">tools/bounce_smoke.py</a>.</p>
 <p><strong>The solver that broke conservation of energy.</strong> Tuning MJX restitution:
 contact <code>dampratio</code> 0.3 rebounds 19%, 0.15 rebounds 33% — and 0.1 rebounds
 <strong>190%</strong>. The 1m drop bounces to 1.9m; at 0.05, to 37m. There's a cliff
 where the solver starts injecting energy, and it sits just past the setting
-you want. The operating point and the "never below 0.15" rule are an ADR
-now.</p>
+you want. The operating point and the "never below 0.15" rule are now
+<a href="https://github.com/jamesponwith/brax-tennis-rl/blob/main/docs/adr/0002-backend-choice.md">ADR 0002</a>.</p>
 <p><strong>The trainer that outlived its dependency.</strong> brax 0.14's PPO crashes on
 jax ≥ 0.11 — <code>jax.device_put_replicated</code> is gone. The physics runs; only
 training explodes. Phase 0 existed to validate the loop before any custom

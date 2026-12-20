@@ -25,8 +25,8 @@
 <h1>Teaching an agent to play tennis in JAX — Part 2: the return</h1>
 <p class="meta">Aug 15, 2026 · 3 min read</p>
 <div class="tldr"><b>TL;DR</b><ul>
-<li>Goal: return 70% of serves over the net into the far court. Final: 71.7% of 1000 random serves, after six training runs (10.9M env steps, about 90 minutes of laptop CPU).</li>
-<li>A scripted "perfect chaser" probe showed the task was physically impossible at first (0/40 contacts); fixing the paddle's restitution, height, and shaping target got it to 20/40, and dropping the tilt channel let PPO learn.</li>
+<li>Goal: return 70% of serves over the net into the far court. Final: 71.7% of 1000 random serves, after six training runs; the last took 10.9M env steps, about 90 minutes of laptop CPU.</li>
+<li>A scripted "perfect chaser" probe showed the task was physically impossible at first (0/40 contacts). Fixing the paddle's restitution, height and shaping target got it to 35/40 contacts, and a crude scripted swing returned 20/40. Dropping the tilt action channel let PPO learn.</li>
 <li>The agent cheated by pinning the ball against the net to farm the contact bonus; a joint limit keeping it in the backcourt fixed it.</li>
 </ul></div>
 <p>Part 1 ended with a paddle that meets 95% of serves. Part 2 asks it to put
@@ -60,12 +60,14 @@ physical causes, found in order:</p>
    pushes the ball sideways in flight, so where it crosses the paddle's
    plane is exact, even across bounces. Shape toward that.</li>
 </ol>
-<p>After the fixes, the scripted probe returned 20/40. Provably learnable.
-PPO still refused — until bisection against Phase 1's known-good config
-found the poison: <strong>the paddle-tilt action channel.</strong> Random exploration on
-the tilt hinge lays the face flat often enough to destroy the contact
-gradient everything else depends on. Dropped it. Flat-face swings clear the
-net fine. (The wrist came back later as a curriculum — it buys <em>aim</em>, not
+<p>After the fixes, the perfect chaser made 35/40 contacts and a crude
+scripted swing returned 20/40. Provably learnable. PPO still refused —
+until bisection against Phase 1's known-good config found the poison:
+<strong>the paddle-tilt action channel.</strong> Random exploration on the tilt hinge
+lays the face flat often enough to destroy the contact gradient everything
+else depends on. The Phase 2 world with Phase 1's two-number action learned
+contact to ~100% and returned 73.6% of serves by 2.1M steps. Dropped the
+channel. Flat-face swings clear the net fine. (The wrist came back later as a curriculum — it buys <em>aim</em>, not
 consistency. A story for Part 3.)</p>
 <h2>Hack #3: wall-ball</h2>
 <p>The next run played honest tennis for four million steps — 79% returns —
@@ -92,9 +94,10 @@ CPU.</p>
 <tr><td>Random-policy eval, fixed</td><td>Serves must clear the net at spawn</td><td>0.0%</td></tr>
 <tr><td>First real run</td><td>—</td><td>Flatlined at 0%</td></tr>
 <tr><td>Scripted probe</td><td>Perfect chaser, before fixes</td><td>0/40 contacts</td></tr>
-<tr><td>Scripted probe</td><td>Bouncier paddle face, player-height paddle, shaping toward the strike plane</td><td>20/40 returned</td></tr>
-<tr><td>PPO after the fixes</td><td>—</td><td>Still refused to learn, until the tilt action channel was dropped</td></tr>
-<tr><td>Wall-ball run</td><td>—</td><td>79% returns at four million steps, then 3170% contact rate and 17% returns</td></tr>
+<tr><td>Scripted probe</td><td>Bouncier paddle face, player-height paddle, shaping toward the strike plane</td><td>35/40 contacts; a scripted swing returned 20/40</td></tr>
+<tr><td>PPO after the fixes</td><td>Tilt action channel still in</td><td>Contact pinned at the random baseline</td></tr>
+<tr><td>Bisection run</td><td>Tilt channel dropped (Phase 1's two-number action)</td><td>Contact ~100%, 73.6% returned at 2.1M steps</td></tr>
+<tr><td>Wall-ball run</td><td>No limit on how far forward the paddle can go</td><td>79% returns at four million steps, then 3170% contact rate and 17% returns</td></tr>
 <tr><td>Run six</td><td>Joint limit keeps the receiver in the backcourt</td><td>Contact ~97%, 71.7% returned (10.9M steps, ~90 min CPU)</td></tr>
 </tbody>
 </table>

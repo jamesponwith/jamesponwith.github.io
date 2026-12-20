@@ -13,7 +13,8 @@
 <meta property="og:image" content="https://jamesponwith.github.io/assets/img/JandE.JPEG">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="article:published_time" content="2026-08-15">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "What a $780B payment system taught me about serving LLMs", "description": "Five resiliency-engine ideas applied to LLM serving: health cells, canaries, learn/action, hedging, chaos.", "datePublished": "2026-08-15", "image": "https://jamesponwith.github.io/assets/img/JandE.JPEG", "url": "https://jamesponwith.github.io/llm-router-lessons.html", "author": {"@type": "Person", "name": "James Ponwith", "url": "https://jamesponwith.github.io/"}}</script>
+<meta property="article:modified_time" content="2026-12-20">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "What a $780B payment system taught me about serving LLMs", "description": "Five resiliency-engine ideas applied to LLM serving: health cells, canaries, learn/action, hedging, chaos.", "datePublished": "2026-08-15", "dateModified": "2026-12-20", "image": "https://jamesponwith.github.io/assets/img/JandE.JPEG", "url": "https://jamesponwith.github.io/llm-router-lessons.html", "author": {"@type": "Person", "name": "James Ponwith", "url": "https://jamesponwith.github.io/"}}</script>
 <link rel="icon" href="assets/img/teddy_bear.PNG">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>try{var t=localStorage.getItem('ed-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -22,7 +23,7 @@
 <body>
 <a class="back" href="/">← James Ponwith</a>
 <h1>What a $780B payment system taught me about serving LLMs</h1>
-<p class="meta">Aug 15, 2026 · 3 min read</p>
+<p class="meta">Aug 15, 2026 · updated Dec 20, 2026 · 3 min read</p>
 <div class="tldr"><b>TL;DR</b><ul>
 <li>Five ideas from a Capital One payments resiliency engine, rebuilt small as llm-resiliency-router: an OpenAI-compatible Go proxy any SDK adopts by changing <code>base_url</code>.</li>
 <li>Each upstream is a health state machine, and a background canary grades answers, so a provider returning <code>200 OK</code> full of garbage gets ejected: routing on quality, not liveness.</li>
@@ -35,8 +36,8 @@ routing my own LLM traffic across providers, the same failure shapes showed
 up within a week.</p>
 <p>So I rebuilt the same answers, small:
 <a href="https://github.com/jamesponwith/llm-resiliency-router">llm-resiliency-router</a>,
-an OpenAI-compatible proxy in ~1,500 lines of mostly-stdlib Go. Point any
-SDK at it by changing <code>base_url</code>. Five ideas carried over from payments.</p>
+an OpenAI-compatible proxy in about 1,200 lines of mostly-stdlib Go. Point
+any SDK at it by changing <code>base_url</code>. Five ideas carried over from payments.</p>
 <figure>
 <svg class="diagram" viewBox="0 0 680 396" role="img" aria-labelledby="arch-t arch-d" font-family="'JetBrains Mono',ui-monospace,monospace" font-size="12">
 <title id="arch-t">llm-resiliency-router architecture</title>
@@ -87,23 +88,23 @@ SDK at it by changing <code>base_url</code>. Five ideas carried over from paymen
 <code>healthy → degraded → ejected → half-open → healthy</code>, with hysteresis both
 ways. Ejection takes consecutive hard failures; recovery must be <em>earned</em>
 through a probe. Kill a provider mid-traffic and requests shift before any
-client sees an error — the <a href="https://raw.githubusercontent.com/jamesponwith/llm-resiliency-router/main/docs/failover-demo.gif">failover demo</a> is
-eight seconds long and shows the whole thing.</p>
+client sees an error. The <a href="https://raw.githubusercontent.com/jamesponwith/llm-resiliency-router/main/docs/failover-demo.gif">failover demo</a> shows
+the whole cycle in under fifteen seconds.</p>
 <figure>
 <img src="https://raw.githubusercontent.com/jamesponwith/llm-resiliency-router/main/docs/failover-demo.gif" alt="Failover demo: the primary is killed mid-traffic, requests shift to the backup with zero client errors, and a half-open probe recovers the primary." loading="lazy">
 <figcaption>Failover demo: primary killed mid-traffic, requests shift to backup with zero client errors, half-open probe recovers primary.</figcaption>
 </figure>
 <h2>2. "Up" is not "working"</h2>
-<p>The failure availability checks cannot see: a provider returning <code>200 OK</code>
+<p>Availability checks can't see a provider returning <code>200 OK</code>
 full of garbage. A background canary asks every upstream a fixed prompt set
 — arithmetic, JSON compliance — and grades the answers. Canary failures
 feed the <em>same</em> health cells as real traffic, so a lobotomized provider is
 ejected within one cycle without ever returning an error
-(<a href="https://raw.githubusercontent.com/jamesponwith/llm-resiliency-router/main/docs/canary-demo.gif">recorded</a>). This is the line between a router
-and a load balancer: routing on quality, not liveness.</p>
+(<a href="https://raw.githubusercontent.com/jamesponwith/llm-resiliency-router/main/docs/canary-demo.gif">recorded</a>). That is the line between a router
+and a load balancer: it routes on quality, not liveness.</p>
 <h2>3. Automation earns trust by showing its work</h2>
-<p>The C1 engine shipped in observe mode before it touched traffic. The router
-does the same. In <code>learn</code> mode the full decision loop runs — would have
+<p>The Capital One engine shipped in observe mode before it touched traffic.
+The router does the same. In <code>learn</code> mode the full decision loop runs — would have
 skipped, would have failed over — but traffic never shifts, and every
 decision lands in <code>decisions.jsonl</code> with its inputs. When the log's judgment
 matches yours, one config line turns it on. There is no decision the router
@@ -111,20 +112,22 @@ can't explain.</p>
 <h2>4. Tail latency is a race you can enter twice</h2>
 <p>Some hangs no timeout catches: <code>200</code>, headers, then never a first token.
 With <code>hedge_after: 1s</code>, a request with no first token by the deadline races
-the next healthy upstream — first token wins, the loser is cancelled and
-<em>not</em> blamed by the health model. We killed it; it didn't fail. The
+the next healthy upstream. First token wins; the loser is cancelled and
+<em>not</em> blamed by the health model, because the router killed it and it
+didn't fail. The
 <a href="https://raw.githubusercontent.com/jamesponwith/llm-resiliency-router/main/docs/hedge-demo.gif">hedging demo</a> shows a stalled primary answered in
 one second instead of never. Off by default: hedging spends money.</p>
 <h2>5. Chaos is a first-class artifact</h2>
 <p>The fake provider speaks OpenAI wire format with scripted failure profiles —
-<code>flaky</code>, <code>slow</code>, <code>hang</code>, <code>stall</code>, <code>lobotomized</code> — as YAML. The same profiles
-drive the component tests and the recorded demos, so the tests and the
-marketing can't drift apart.</p>
-<h2>By the numbers (v0.1.0)</h2>
+<code>flaky</code>, <code>slow</code>, <code>hang</code>, <code>stall</code>, <code>lobotomized</code>, written as YAML. The same
+harness runs in-process under the component tests and as a binary behind the
+recorded demos, so the tests and the demos can't drift apart.</p>
+<h2>By the numbers</h2>
 <table>
 <tr><th>What</th><th>Value</th></tr>
-<tr><td>Size</td><td>~1,500 lines of mostly-stdlib Go</td></tr>
-<tr><td>PRs (#1–#11)</td><td>11, every one gated</td></tr>
+<tr><td>Size</td><td>~1,200 lines of Go, excluding tests and the chaos harness; deps: yaml.v3, Prometheus client</td></tr>
+<tr><td>Release</td><td>v0.1.0, cut after PR #8 (Aug 7, 2026)</td></tr>
+<tr><td>Merged PRs</td><td>22, all green at merge</td></tr>
 <tr><td>Upstream kinds</td><td>3 — anthropic, openai, ollama</td></tr>
 <tr><td>Default mode</td><td><code>learn</code></td></tr>
 <tr><td>Ejection (<code>eject_after</code>)</td><td>3 consecutive hard failures (5xx / 429 / timeout / canary miss)</td></tr>
@@ -133,15 +136,16 @@ marketing can't drift apart.</p>
 <tr><td>Upstream header timeout</td><td>30s</td></tr>
 <tr><td>Hedging (<code>hedge_after</code>)</td><td>0 — off by default</td></tr>
 <tr><td>Chaos profiles</td><td>healthy, flaky, slow, down, hang, stall, lobotomized, brilliant</td></tr>
+<tr><td>Router-local endpoints</td><td><code>/status</code>, <code>/status.json</code>, <code>/metrics</code>, <code>/healthz</code> (all added after v0.1.0)</td></tr>
 </table>
-<p class="foot">Defaults from <code>config.yaml</code>, <code>main.go</code> and <code>chaos/profiles.yaml</code> at the v0.1.0 tag.</p>
+<p class="foot">Defaults from <code>config.yaml</code>, <code>main.go</code> and <code>chaos/profiles.yaml</code> on <code>main</code>, unchanged since v0.1.0. PR count and gate status from <code>docs/dora.json</code>.</p>
 <hr />
 <p>The router was built end to end inside a
 <a href="https://github.com/jamesponwith/agentic-flywheel">personal agentic development flywheel</a>:
-spec first, an AI pair with hard local hooks, a 30-second PR gate, goreleaser
-releases, weekly public DORA metrics. Eleven PRs, every one gated. That
-story has <a href="flywheel-writeup.html">its own writeup</a>.</p>
-<p><em>Numbers current as of v0.1.0.</em></p>
+spec first, a coding agent, a 30-second PR gate, goreleaser releases,
+weekly public DORA metrics. That story, including the local gates that turned
+out never to have run, has <a href="flywheel-writeup.html">its own writeup</a>.</p>
+<p><em>Figures checked against the repo's <code>main</code> branch, December 2026.</em></p>
 <p class="foot">Code: <a href="https://github.com/jamesponwith/llm-resiliency-router">github.com/jamesponwith/llm-resiliency-router</a> · Next: <a href="flywheel-writeup.html">An agentic development flywheel for one</a></p>
 </body>
 </html>
