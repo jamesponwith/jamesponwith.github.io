@@ -43,7 +43,7 @@ window.SITE = {
     {
       id: 'saga', title: 'card-auth-saga', subtitle: 'Card authorization as a Temporal saga',
       kind: 'Payments & Workflows', tags: ['tech', 'finance'], year: 2026,
-      blurb: 'A card issuer backend in Go on Temporal: authorize, hold, capture or release, plus statements, disputes, subscriptions and card replacement. Every money movement posts to a double-entry ledger that always sums to zero; idempotency keys mean retries never double-post. Nineteen failure drills against a real Temporal server (worker killed mid-hold, duplicate signals, a MySQL outage, a late timeout reversal) each assert exact balances, and a nightly audit checks the whole ledger sums to zero.',
+      blurb: 'A card issuer backend in Go on Temporal: authorize, hold, capture or release, plus clearing files, statements, disputes, subscriptions and card replacement. Every money movement posts to a double-entry ledger that always sums to zero; idempotency keys mean retries never double-post. Twenty failure drills against a real Temporal server (worker killed mid-hold, duplicate signals, a MySQL outage, a late timeout reversal) each assert exact balances, and a nightly audit checks the whole ledger sums to zero.',
       stack: ['Go', 'Temporal', 'MySQL', 'Double-entry ledger'],
       media: { type: 'img', src: '/assets/demos/card-auth-saga-demo.gif' },
       links: [{ label: 'Case study', href: '/card-auth-saga.html' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/card-auth-saga' }]
