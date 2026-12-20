@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Teaching an agent to play tennis in JAX — Part 2 — James Ponwith</title>
-<meta name="description" content="The return: six training runs, three reward hacks, 71.7% of serves returned.">
+<meta name="description" content="The return: six training runs, two reward hacks, 71.7% of serves returned.">
 <link rel="canonical" href="https://jamesponwith.github.io/tennis-part2.html">
 <meta property="og:title" content="Teaching an agent to play tennis in JAX — Part 2">
-<meta property="og:description" content="The return: six training runs, three reward hacks, 71.7% of serves returned.">
+<meta property="og:description" content="The return: six training runs, two reward hacks, 71.7% of serves returned.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://jamesponwith.github.io/tennis-part2.html">
 <meta property="og:image" content="https://jamesponwith.github.io/assets/demos/brax-tennis-demo-poster.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="article:published_time" content="2026-08-15">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Teaching an agent to play tennis in JAX — Part 2", "description": "The return: six training runs, three reward hacks, 71.7% of serves returned.", "datePublished": "2026-08-15", "image": "https://jamesponwith.github.io/assets/demos/brax-tennis-demo-poster.jpg", "url": "https://jamesponwith.github.io/tennis-part2.html", "author": {"@type": "Person", "name": "James Ponwith", "url": "https://jamesponwith.github.io/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Teaching an agent to play tennis in JAX — Part 2", "description": "The return: six training runs, two reward hacks, 71.7% of serves returned.", "datePublished": "2026-08-15", "image": "https://jamesponwith.github.io/assets/demos/brax-tennis-demo-poster.jpg", "url": "https://jamesponwith.github.io/tennis-part2.html", "author": {"@type": "Person", "name": "James Ponwith", "url": "https://jamesponwith.github.io/"}}</script>
 <link rel="icon" href="assets/img/teddy_bear.PNG">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>try{var t=localStorage.getItem('ed-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -35,7 +35,7 @@ the ball back over the net into the far court, 70% of the time. Final:
 <p>The number is the least interesting part. It took six training runs, and
 the agent cheated better than it played. My spec's risk register said reward
 hacking would show up in curves before it showed up in gifs. It was right
-three times.</p>
+twice.</p>
 <h2>Hack #1: the phantom return</h2>
 <p>First eval, <em>random</em> policy: "returned 85%." A random paddle does not
 return 85% of serves. The per-term metrics — logged from day one for
@@ -69,7 +69,7 @@ else depends on. The Phase 2 world with Phase 1's two-number action learned
 contact to ~100% and returned 73.6% of serves by 2.1M steps. Dropped the
 channel. Flat-face swings clear the net fine. (The wrist came back later as a curriculum — it buys <em>aim</em>, not
 consistency. A story for Part 3.)</p>
-<h2>Hack #3: wall-ball</h2>
+<h2>Hack #2: wall-ball</h2>
 <p>The next run played honest tennis for four million steps — 79% returns —
 then found something better than tennis. The contact metric read <strong>3170%</strong>:
 thirty-one contact events per episode. The policy had learned to drive to
@@ -103,7 +103,7 @@ CPU.</p>
 </table>
 <h2>What I'd tell past me</h2>
 <ul>
-<li>Log per-term reward components before you need them. All three hacks were
+<li>Log per-term reward components before you need them. Both hacks were
   diagnosed from a single metric line each.</li>
 <li>When a run flatlines, write the scripted probe before touching
   hyperparameters. "Can a perfect policy even do this?" falsified my first

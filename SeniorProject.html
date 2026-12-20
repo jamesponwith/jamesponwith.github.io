@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tello Drone — Senior Project · James Ponwith</title>
-<meta name="description" content="University of San Diego senior project: a DJI Tello that tracks faces on its own (Go, GoCV, SSD face detector), plus live YOLOv3-tiny object detection on its video in Python.">
+<meta name="description" content="University of San Diego senior project: a DJI Tello that tracks faces on its own (OpenCV face detection in Go), plus live YOLOv3-tiny object detection on its video in Python.">
 <link rel="canonical" href="https://jamesponwith.github.io/SeniorProject.html">
 <meta property="og:title" content="Tello Drone — Senior Project">
-<meta property="og:description" content="University of San Diego senior project: a DJI Tello that tracks faces on its own (Go, GoCV, SSD face detector), plus live YOLOv3-tiny object detection on its video in Python.">
+<meta property="og:description" content="University of San Diego senior project: a DJI Tello that tracks faces on its own (OpenCV face detection in Go), plus live YOLOv3-tiny object detection on its video in Python.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jamesponwith.github.io/SeniorProject.html">
 <meta property="og:image" content="https://jamesponwith.github.io/assets/img/SeniorProject.jpg">
@@ -20,10 +20,11 @@
 <body>
 <a class="back" href="/">← James Ponwith</a>
 <h1>Tello Drone — Senior Project</h1>
-<p class="meta">Project · Computer vision · Go · Python · OpenCV · YOLO · DJI Tello</p>
-<p>Our University of San Diego senior research project paired a DJI Tello with computer vision on its video
-feed. It has two parts: an autonomous face tracker written in Go, and a Python flight client that runs YOLO
-object detection on the live stream. Both fly with a PS4 DualShock controller.</p>
+<p class="meta">Project · 2019 · Computer vision · Go · Python · OpenCV · YOLO · DJI Tello</p>
+<p>Our University of San Diego senior research project, in 2019, put computer vision on the live video of a
+DJI Tello, then a new consumer drone you could program. It had two modes, both flown and switched from a PS4
+DualShock controller: OpenCV face tracking, where the drone follows a face on its own, and YOLO object
+detection on the live feed.</p>
 
 <figure>
   <a href="assets/img/SeniorProject.jpg"><img src="assets/img/SeniorProject.jpg" alt="Poster: Object Tracking and Detection Research Project, University of San Diego" loading="lazy" decoding="async"></a>
@@ -39,10 +40,10 @@ or descends at a fixed speed (25) to bring it toward the vertical center. It doe
 <h3>System design</h3>
 <ul>
   <li><strong>Face tracker (Go):</strong> Gobot’s Tello driver handles the drone and the DualShock 4; GoCV runs
-    the face detector. Triangle takes off, X lands, the sticks fly, and the shoulder buttons flip.</li>
+    the face detector through OpenCV.</li>
   <li><strong>Object detection (Python):</strong> a vendored copy of djitellopy talks to the Tello SDK over UDP.
     YOLOv3-tiny, trained on COCO, runs through <code>cv2.dnn</code> at 416×416 with a 0.5 confidence threshold
-    and 0.3 non-max suppression, and draws labeled boxes on a pygame window. The Share button toggles YOLO.</li>
+    and 0.3 non-max suppression, and draws labeled boxes on a pygame window.</li>
   <li><strong>Flight control (Python):</strong> pygame reads the controller and sends RC velocity commands every
     50 ms. YOLO detections are displayed only; they don’t steer the drone.</li>
   <li><strong>Safety:</strong> the Python client sets the drone to its lowest speed on connect, and the PS button

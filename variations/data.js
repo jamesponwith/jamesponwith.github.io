@@ -163,7 +163,7 @@ window.SITE = {
     {
       id: 'tello', title: 'Tello Drone', subtitle: 'Face tracking & YOLO detection',
       kind: 'Computer Vision', tags: ['tech', 'sport'], year: 2019,
-      blurb: 'USD senior research project: a DJI Tello that tracks faces on its own (Go, GoCV, SSD face detector), plus live YOLOv3-tiny object detection on its video in Python, flown with a PS4 controller.',
+      blurb: 'USD senior research project on a DJI Tello, then a new programmable consumer drone. Two modes, switched from a PS4 controller: OpenCV face tracking that steers the drone to follow a face, and live YOLOv3-tiny object detection on its video feed.',
       stack: ['Go', 'Python', 'OpenCV', 'YOLO'],
       media: { type: 'img', src: '/assets/img/SeniorProject.jpg' },
       links: [{ label: 'Writeup', href: '/SeniorProject.html' }]
