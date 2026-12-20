@@ -3,7 +3,7 @@
 window.SITE = {
   name: 'James Ponwith',
   title: 'Principal Software Engineer',
-  location: 'NYC · London',
+  location: 'NYC',
   tagline: 'I design and build resiliency systems for real-time payments, then experiment on the side with ML, analytics, and projects rooted in sport and motion.',
   email: 'jamesponwith@gmail.com',
   github: 'https://github.com/jamesponwith',
