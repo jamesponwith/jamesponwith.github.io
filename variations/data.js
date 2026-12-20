@@ -75,7 +75,7 @@ window.SITE = {
     {
       id: 'rocketlab', title: 'RocketLab', subtitle: 'Rocket engine design platform',
       kind: 'Simulation', tags: ['tech'], year: 2026,
-      blurb: 'Liquid rocket engine simulator in the browser: equilibrium chemistry, regen cooling, turbopump power balance, aerospikes and RDEs. Matches RS-25, Raptor 2 and Merlin 1D within 2% on Isp.',
+      blurb: 'Liquid rocket engine simulator in the browser: equilibrium chemistry, regen cooling, turbopump power balance, aerospikes and RDEs. Within 1.8% on Isp against six flight engines, from RS-25 to Raptor 2.',
       stack: ['Python', 'Pyodide', 'Thermochemistry'],
       media: { type: 'img', src: '/assets/demos/rocketlab-demo.gif' },
       links: [{ label: 'Case study', href: '/rocketlab.html' }, { label: 'Launch', href: 'https://jamesponwith.github.io/rocketlab/' }]

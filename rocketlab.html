@@ -86,10 +86,10 @@ them and returns the constraint violations along with the performance.</p>
 </figure>
 <ul>
 <li><strong>Thermochemistry.</strong> NASA 7-term polynomials and Gibbs minimisation by the RP-1311 (CEA) element-potential Newton method, including condensed-phase carbon for fuel-rich kerosene gas generators. Pre-computed (O/F, Pc, ε) maps answer queries with under 0.05% interpolation error.</li>
-<li><strong>Nozzle.</strong> Rao thrust-optimised bells, cones, Angelino aerospike plugs with altitude compensation, and a Schmucker separation check at the deep-throttle point.</li>
+<li><strong>Nozzle.</strong> Rao thrust-optimised bells, cones, Angelino aerospike plugs (truncated by default to 30% of the ideal length) with altitude compensation, and a Schmucker separation check at the deep-throttle point.</li>
 <li><strong>Cooling.</strong> A 1-D counter-flow regen march with a calibrated Bartz gas side, Peng-Robinson real-fluid coolants through the pseudo-critical region, coolant-specific Nusselt laws, film cooling, coking and decomposition limits, and channel-width limits for additively manufactured liners.</li>
 <li><strong>Cycles.</strong> Pump and turbine power balance for pressure-fed, electric-pump, gas-generator, expander, fuel- and ox-rich staged, and full-flow staged combustion, with preburner gas from equilibrium at the turbine temperature limit.</li>
-<li><strong>Rotating detonation.</strong> Chapman-Jouguet detonation, with the pressure gain expressed as an equivalent chamber pressure and a realisation factor η<sub>pg</sub> (0 = no gain, 1 = ideal; default 0.35).</li>
+<li><strong>Rotating detonation.</strong> Chapman-Jouguet detonation, with the pressure gain expressed as an equivalent chamber pressure and a realisation factor η<sub>pg</sub> (0 = no gain, 1 = ideal; default 0.35). Chamber heat flux is scaled ×2.2 for the detonation annulus.</li>
 <li><strong>Stage.</strong> Trajectory-averaged Isp, engine count from lift-off T/W, tank mass from propellant density and tank pressure, then Δv, or payload at a required Δv.</li>
 </ul>
 
@@ -107,8 +107,8 @@ pressure, mixture ratio and expansion ratio, and compares:</p>
 <tr><td>Vulcain 2</td><td>436.2 / 431.0</td><td>318.7 / 318.0</td><td>2052 / 2040</td></tr>
 </tbody>
 </table>
-<p>Isp is within 1.8% for all six (Raptor 2 vacuum is the worst case) and mass within 12% (RD-180).
-Ideal Isp matches CEA within 0.5%, and Chapman-Jouguet velocities for H₂/O₂ and CH₄/O₂ match the
+<p>Isp is within 1.8% for all six (worst case Raptor 2 vacuum) and mass within 12% (worst case RL10B-2,
+then RD-180; the model runs light on both). Ideal Isp matches CEA within 0.5%, and Chapman-Jouguet velocities for H₂/O₂ and CH₄/O₂ match the
 literature within 0.1%. The test suite (44 tests) pins these as regressions.</p>
 <p>These are engineering-fidelity models for conceptual and preliminary design, not CFD. Several pieces
 are calibrated to flight-engine data: the Bartz coefficient (×0.82), the finite-rate kinetic loss
@@ -121,7 +121,7 @@ scored by stage payload:</p>
 <table>
 <thead><tr><th>Stage</th><th>Optimum</th><th>Pc / O/F / ε</th><th>Isp SL / vac</th><th>Payload</th></tr></thead>
 <tbody>
-<tr><td>Heavy booster (3,400 t propellant, Δv 3 km/s)</td><td>LOX/LH₂ full-flow staged</td><td>317 bar / 5.52 / 64</td><td>401 / 448 s</td><td>2,915 t</td></tr>
+<tr><td>Heavy booster (3,400 t propellant, Δv 3 km/s)</td><td>LOX/LH₂ full-flow staged</td><td>317 bar / 5.52 / 64</td><td>399 / 448 s</td><td>2,915 t</td></tr>
 <tr><td>… best dense propellant</td><td>LOX/CH₄ full-flow staged</td><td>353 bar / 3.69 / 90</td><td>322 / 370 s</td><td>2,271 t, with 0.6× the dry mass</td></tr>
 <tr><td>Upper stage (120 t propellant, Δv 5.5 km/s, 3 m exit)</td><td>LOX/LH₂ full-flow staged</td><td>124 bar / 6.81 / 399</td><td>— / 469 s</td><td>39.6 t</td></tr>
 </tbody>
@@ -129,6 +129,9 @@ scored by stage payload:</p>
 <p>Full-flow staged combustion wins for every propellant, but its margin over the next-best cycle is
 0.3–1%, inside the model's uncertainty, so the ranking is a lean rather than a verdict. Kerosene is
 capped by coking.</p>
+<p>Altitude compensation doesn't pay on the booster either. The methane full-flow aerospike has the best
+sea-level Isp of any methane engine (327 s against 322 s for the bell), but at 2,858 kg against 1,983 kg
+it lifts 2,201 t, not 2,271 t.</p>
 <p>The rotating-detonation result was the one I most wanted to check. <code>scripts/rde_breakeven.py</code>
 re-optimises the methane full-flow booster with a detonation combustor at four realisation factors:</p>
 <table>
