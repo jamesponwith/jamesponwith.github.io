@@ -91,10 +91,10 @@ window.SITE = {
     {
       id: 'aegis', title: 'AEGIS', subtitle: 'Drone-swarm protective dome',
       kind: 'Simulation', tags: ['tech'], year: 2026,
-      blurb: 'A swarm holds a hemispherical shell and intercepts inbound threats: IMM trackers on noisy radar, Hungarian assignment, self-healing shell. 448/448 hostiles captured across a 16-seed sweep.',
+      blurb: 'A swarm holds a hemispherical shell and intercepts inbound threats: IMM trackers on noisy radar, Hungarian assignment, self-healing shell. 448/448 hostiles captured across a 16-seed sweep, one drone per capture.',
       stack: ['Python', 'IMM tracking', 'Hungarian', 'Three.js'],
       media: { type: 'video', src: '/assets/demos/drone-dome-demo.mp4', poster: '/assets/demos/drone-dome-demo-poster.jpg' },
-      links: [{ label: 'Case study', href: '/aegis.html' }, { label: 'Replays', href: 'https://jamesponwith.github.io/drone-dome/' }]
+      links: [{ label: 'Case study', href: '/aegis.html' }, { label: 'Replays', href: 'https://jamesponwith.github.io/drone-dome/' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/drone-dome' }]
     },
     {
       id: 'strata', title: 'Strata', subtitle: 'Earth, layer by layer',
