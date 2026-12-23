@@ -1,6 +1,6 @@
 # jamesponwith.github.io
 
-Portfolio and writing of James Ponwith, Principal Software Engineer (resiliency systems for real-time card payments). Live at **https://jamesponwith.github.io**.
+Portfolio and writing of James Ponwith, Principal Software Engineer (resiliency systems for real-time card payments). Live at **https://jamesponwith.com**.
 
 Static HTML on GitHub Pages: no framework, no build step for the home page.
 

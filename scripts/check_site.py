@@ -14,7 +14,7 @@ REF = re.compile(r'(?:src|href|poster|content)="([^"#?]+)')
 
 def local_refs(html):
     for ref in REF.findall(html):
-        ref = ref.removeprefix("https://jamesponwith.github.io/")
+        ref = re.sub(r"^https://jamesponwith\.(?:com|github\.io)/", "", ref)  # classic.html keeps github.io
         if not re.search(r"^(?:[a-z]+:|//)|\s|\$\{", ref) and "." in ref.rsplit("/", 1)[-1]:
             yield ref
 

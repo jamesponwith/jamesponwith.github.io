@@ -78,7 +78,7 @@ window.SITE = {
       blurb: 'Liquid rocket engine simulator in the browser: equilibrium chemistry, regen cooling, turbopump power balance, aerospikes and RDEs. Within 1.8% on Isp against six flight engines, from RS-25 to Raptor 2.',
       stack: ['Python', 'Pyodide', 'Thermochemistry'],
       media: { type: 'img', src: '/assets/demos/rocketlab-demo.gif' },
-      links: [{ label: 'Case study', href: '/rocketlab.html' }, { label: 'Launch', href: 'https://jamesponwith.github.io/rocketlab/' }]
+      links: [{ label: 'Case study', href: '/rocketlab.html' }, { label: 'Launch', href: 'https://jamesponwith.com/rocketlab/' }]
     },
     {
       id: 'f1', title: 'Power Unit Forge', subtitle: 'F1 engine design lab',
@@ -86,7 +86,7 @@ window.SITE = {
       blurb: 'Holographic workbench for a 1.6 L V6 turbo hybrid under 2014–25, 2026 or unlimited rules. Tune compression, boost and ERS; a simplified physics model answers with knock margin, fuel flow, temperatures and lap time, and an optimizer searches for the fastest legal, reliable design.',
       stack: ['Three.js', 'Engine physics', 'Web Audio'],
       media: { type: 'video', src: '/assets/demos/f1-sim-demo.mp4', poster: '/assets/demos/f1-sim-demo-poster.jpg' },
-      links: [{ label: 'Build an engine', href: 'https://jamesponwith.github.io/f1-sim/' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/f1-sim' }]
+      links: [{ label: 'Build an engine', href: 'https://jamesponwith.com/f1-sim/' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/f1-sim' }]
     },
     {
       id: 'aegis', title: 'AEGIS', subtitle: 'Drone-swarm protective dome',
@@ -94,7 +94,7 @@ window.SITE = {
       blurb: 'A swarm holds a hemispherical shell and intercepts inbound threats: IMM trackers on noisy radar, Hungarian assignment, self-healing shell. 448/448 hostiles captured across a 16-seed sweep, one drone per capture.',
       stack: ['Python', 'IMM tracking', 'Hungarian', 'Three.js'],
       media: { type: 'video', src: '/assets/demos/drone-dome-demo.mp4', poster: '/assets/demos/drone-dome-demo-poster.jpg' },
-      links: [{ label: 'Case study', href: '/aegis.html' }, { label: 'Replays', href: 'https://jamesponwith.github.io/drone-dome/' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/drone-dome' }]
+      links: [{ label: 'Case study', href: '/aegis.html' }, { label: 'Replays', href: 'https://jamesponwith.com/drone-dome/' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/drone-dome' }]
     },
     {
       id: 'strata', title: 'Strata', subtitle: 'Earth, layer by layer',
@@ -102,7 +102,7 @@ window.SITE = {
       blurb: 'Interactive 3D cutaway of 13 layers of the Earth, from inner core to exosphere. Probe temperature, pressure and density at any depth on a simplified PREM model, or trigger an earthquake and watch P- and S-wave rays refract through the interior, the shadow zones falling out of Snell\'s law rather than drawn by hand.',
       stack: ['Three.js', 'GLSL', 'Seismic ray tracing'],
       media: { type: 'video', src: '/assets/demos/strata-demo.mp4', poster: '/assets/demos/strata-demo-poster.jpg' },
-      links: [{ label: 'Journey', href: 'https://jamesponwith.github.io/world-layers/' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/world-layers' }]
+      links: [{ label: 'Journey', href: 'https://jamesponwith.com/world-layers/' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/world-layers' }]
     },
     {
       id: 'theory', title: 'Theory Simulations', subtitle: '53 live models of big ideas',
@@ -142,7 +142,7 @@ window.SITE = {
       blurb: 'Mobile-first map of 39,534 public tennis and pickleball facilities across 50 states + DC: clustered markers, near-me search, surface and lighting filters, likely backyard courts hidden. Data from OpenStreetMap and NYC Parks served as static JSON.',
       stack: ['React', 'TypeScript', 'Leaflet'],
       media: { type: 'video', src: '/assets/demos/court-finder-demo.mp4', poster: '/assets/demos/court-finder-demo-poster.jpg' },
-      links: [{ label: 'Find a court', href: 'https://jamesponwith.github.io/court-finder/' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/court-finder' }]
+      links: [{ label: 'Find a court', href: 'https://jamesponwith.com/court-finder/' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/court-finder' }]
     },
     {
       id: 'qualcomm', title: 'Hardware Validation Pipelines', subtitle: 'Qualcomm · 5G modems',
