@@ -19,7 +19,7 @@ window.SITE = {
     { value: '$780B', label: 'card auth volume protected' },
     { value: '~1 min', label: 'MTTR, down 95%' },
     { value: '0', label: 'Sev-3+ incidents in a year' },
-    { value: '12+', label: 'services shielded' }
+    { value: '20+', label: 'services shielded' }
   ],
   // tags: tech | finance | sport. media: {type: 'img'|'video', src, poster?} or null (use term instead).
   projects: [
@@ -27,7 +27,7 @@ window.SITE = {
       id: 'resiliency', featured: true, title: 'Resiliency Engine', subtitle: 'Card Authorizations · Capital One',
       kind: 'Production System', tags: ['tech', 'finance'], year: 2025,
       blurb: 'Highly concurrent Go engine that auto-detects failures across multi-tenant ECS clusters and routes live traffic to healthy cells — protecting card authorization systems processing $780B.',
-      bullets: ['Cut MTTR 95% to ~1 minute; protects $2M+ net income/yr.', 'Zero Sev-3+ incidents across 12+ shielded services over the past year.', 'Spans 8 tenant apps, 15+ teams, 3 orgs — built as sole lead engineer.', 'Cross-region consistency via DynamoDB MRSC, conditional writes, and a custom peer-to-peer lease protocol.'],
+      bullets: ['Cut MTTR 95% to ~1 minute; protects $4M+ net income/yr.', 'Zero Sev-3+ incidents across 20+ shielded services over the past year.', 'Primary architect and technical owner; serves 8 tenant apps and 15+ teams across 3 orgs.', 'Cross-region coordination via DynamoDB conditional writes and a fenced regional-authority lease protocol.'],
       stack: ['Go', 'AWS ECS', 'Route 53', 'DynamoDB', 'New Relic'],
       term: ['$ tail -f resiliency-engine.log', '14:02:11 e1b p99 breach — degraded', '14:02:14 quorum 3/3 · mode=action', '14:02:15 route53: e1b → e1a, e1c', '14:02:16 0 auths dropped', '14:03:12 e1b healthy — restored'],
       media: null, links: []

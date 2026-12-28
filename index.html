@@ -71,7 +71,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;
 .nav ul a,.nav button{position:relative}
 .nav ul a::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .4s var(--ease)}
 .nav ul a:hover::after{transform:scaleX(1);transform-origin:left}
-@media (max-width:620px){.nav ul li:not(:last-child){display:none}}
+@media (max-width:620px){.nav ul li:nth-last-child(n+3){display:none}}
 .nav-l{display:flex;align-items:baseline;gap:20px}
 .back{opacity:.7;transition:opacity .3s}
 .back:hover{opacity:1}
@@ -349,6 +349,7 @@ footer a{text-decoration:none}
       <li><a href="#index">Index</a></li>
       <li><a href="#about">About</a></li>
       <li><a href="#contact">Contact</a></li>
+      <li><a href="/assets/Resume/Resume_James_Ponwith.pdf" target="_blank" rel="noopener">Resume</a></li>
       <li><button id="theme" class="mono" aria-label="Toggle dark mode">Theme</button></li>
     </ul></nav>
   </header>
