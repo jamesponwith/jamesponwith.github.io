@@ -12,11 +12,11 @@
 <meta property="og:title" content="James Ponwith — Principal Software Engineer">
 <meta property="og:description" content="Resiliency & real-time systems. AWS • Go • New Relic • ECS/Fargate • Route53 • DynamoDB.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://jamesponwith.com/assets/img/JandE.JPEG">
+<meta property="og:image" content="https://jamesponwith.com/assets/img/portrait.jpg">
 <meta property="og:url" content="https://jamesponwith.com/">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Person","name":"James Ponwith","image":"https://jamesponwith.com/assets/img/JandE.JPEG","jobTitle":"Principal Software Engineer","worksFor":{"@type":"Organization","name":"Capital One"},"url":"https://jamesponwith.com","sameAs":["https://github.com/jamesponwith","https://www.linkedin.com/in/james-ponwith/"]}
+{"@context":"https://schema.org","@type":"Person","name":"James Ponwith","image":"https://jamesponwith.com/assets/img/portrait.jpg","jobTitle":"Principal Software Engineer","worksFor":{"@type":"Organization","name":"Capital One"},"url":"https://jamesponwith.com","sameAs":["https://github.com/jamesponwith","https://www.linkedin.com/in/james-ponwith/"]}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,8 +73,6 @@ body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;
 .nav ul a:hover::after{transform:scaleX(1);transform-origin:left}
 @media (max-width:620px){.nav ul li:nth-last-child(n+3){display:none}}
 .nav-l{display:flex;align-items:baseline;gap:20px}
-.back{opacity:.7;transition:opacity .3s}
-.back:hover{opacity:1}
 
 /* reveal: scroll-driven, IO fallback */
 .js .rv{opacity:0;transform:translateY(36px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
@@ -343,7 +341,7 @@ footer a{text-decoration:none}
 
 <div id="page">
   <header class="nav">
-    <div class="nav-l"><a class="mark" href="#top" aria-label="Back to top">J/P</a><a class="back mono" href="variations/">&larr; Variations</a></div>
+    <div class="nav-l"><a class="mark" href="#top" aria-label="Back to top">J/P</a></div>
     <nav aria-label="Primary"><ul class="mono">
       <li><a href="#work">Work</a></li>
       <li><a href="#index">Index</a></li>
@@ -509,7 +507,7 @@ footer a{text-decoration:none}
       <a class="pill mono" href="${S.linkedin}"${ext(S.linkedin)}>LinkedIn &nearr;</a>
       <a class="pill mono" href="${S.resume}"${ext(S.resume)}>Resume &nearr;</a>
     </div>`;
-  $('#footer').innerHTML = `<span>&copy; ${new Date().getFullYear()} ${esc(S.name)}</span><span>${esc(S.title)} &middot; ${esc(S.location)}</span><a href="#top">Back to top &uarr;</a>`;
+  $('#footer').innerHTML = `<span>&copy; ${new Date().getFullYear()} ${esc(S.name)}</span><span>${esc(S.title)} &middot; ${esc(S.location)}</span><a href="variations/">Other designs</a><a href="#top">Back to top &uarr;</a>`;
 
   /* ---------- copy email ---------- */
   $('#copy').addEventListener('click', async () => {

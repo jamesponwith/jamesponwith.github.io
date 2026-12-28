@@ -9,7 +9,7 @@ window.SITE = {
   github: 'https://github.com/jamesponwith',
   linkedin: 'https://www.linkedin.com/in/james-ponwith/',
   resume: '/assets/Resume/Resume_James_Ponwith.pdf',
-  portrait: '/assets/img/JandE.JPEG',
+  portrait: '/assets/img/portrait.jpg',
   about: [
     "I'm a systems-minded engineer with a background in competitive tennis and a dual focus on Computer Science and Finance (University of San Diego). That mix shapes how I think about risk, reliability, and the stories data can tell.",
     "I care about architectures that stay composed under load: multi-AZ routing, health evaluation, observability, and controlled failure modes. I also enjoy projects that connect code to the physical world — motion, audio, sport, or people using a product in real time."
