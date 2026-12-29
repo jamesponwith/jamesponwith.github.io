@@ -29,7 +29,7 @@
     .ok { background: #e7f4ea; border-left-color: #2e7d32; }
     form { display: grid; gap: 10px; margin-top: 14px; }
     label { font-weight: 600; font-size: .93em; display: grid; gap: 4px; }
-    input { font: inherit; padding: 11px 12px; border: 1px solid #8a97a6; border-radius: 8px; width: 100%; background: #fff; color: inherit; }
+    input { font: inherit; font-size: max(16px, 1em); padding: 11px 12px; border: 1px solid #8a97a6; border-radius: 8px; width: 100%; background: #fff; color: inherit; }
     a { color: #003366; }`;
 
   // Text always goes in as text, never as HTML.
@@ -87,6 +87,10 @@
         if (minutes === s.minutes) this.set({ classes, slots, mine, error: null }); // else a newer load is on its way
       } catch (e) { this.set({ error: e.message }); }
     }
+    open(id) {
+      this.set({ open: id, formError: null, done: null });
+      this.box.querySelector('form')?.closest('.card').scrollIntoView({ block: 'center', behavior: 'smooth' }); // it opens below the fold on a phone
+    }
     pick(label, on, change) {
       return h('button', { type: 'button', 'aria-pressed': String(on), textContent: label, onclick: () => { this.set({ open: null, ...change }); if (change.minutes) this.load(); } });
     }
@@ -115,7 +119,7 @@
         h('div', { className: 'dim' }, 'Pay at the academy. Only the coaches see your name and number. ', h('a', { href: PRIVACY, target: '_blank', rel: 'noopener', textContent: 'Privacy policy' })));
     }
     opener(id, label) {
-      return this.s.open !== id && h('button', { type: 'button', textContent: label, onclick: () => this.set({ open: id, formError: null, done: null }) });
+      return this.s.open !== id && h('button', { type: 'button', textContent: label, onclick: () => this.open(id) });
     }
     classCard(c) {
       const left = Math.max(0, (c.capacity ?? 0) - c.booked_count);
@@ -156,7 +160,7 @@
           h('div', { className: 'bar' }, xs.map((x) => h('button', {
             type: 'button', 'aria-pressed': String(id(x) === open),
             textContent: clock(x.starts_at) + (coaches > 1 ? ` · ${x.coach}` : ''),
-            onclick: () => this.set({ open: id(x), formError: null, done: null }),
+            onclick: () => this.open(id(x)),
           }))),
           chosen && xs.includes(chosen) && h('div', { className: 'card' },
             h('div', { className: 'title', textContent: `${day(chosen.starts_at)}, ${span(chosen)}` }),
