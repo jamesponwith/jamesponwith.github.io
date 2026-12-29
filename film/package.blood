@@ -1,0 +1,5 @@
+/// `film`: 39,534 lights, one for each public tennis court in the US, in one continuous take.
+Package {
+    name: "film"
+    ffi: Ffi { symbols: ["film_*", "blood_alloc", "blood_free"] }
+}

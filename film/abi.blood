@@ -1,0 +1,38 @@
+/// What the page calls. The page owns every buffer; nothing is remembered here.
+namespace film
+
+priv fn bytes<T>() -> u32 { std.mem.size_of<T>().to_u32() }
+
+/// Bytes in a seed, a dot, an orb, the state, the input and the scene; then lights, dots at most, orbs.
+@export("film_sizes")
+pub fn film_sizes(mut out: [u32]) {
+    let sizes: [u32; 9] = [bytes<Seed>(), bytes<Dot>(), bytes<Orb>(), bytes<State>(), bytes<Input>(), bytes<Scene>(), LIGHTS.to_u32(), (LIGHTS + STROKES).to_u32(), ORBS.to_u32()]
+    for i in 0u64..9 { out[i] = sizes[i] }
+}
+
+@export("film_open")
+pub fn film_open(courts: [u16], mut seeds: [Seed], mut state: [State]) {
+    for i in 0u64..LIGHTS { seeds[i] = Seed.make(i, courts[i * 2], courts[i * 2 + 1]) }
+    state[0] = State.new()
+}
+
+@export("film_frame")
+pub fn film_frame(mut state: [State], input: [Input], seeds: [Seed], mut was: [V], mut dots: [Dot], mut orbs: [Orb], mut scene: [Scene]) {
+    scene[0] = frame(mut state[0], input[0], seeds, mut was, mut dots, mut orbs)
+}
+
+/// Takes a cell down. Answers 0 when it is down already or is the last one up.
+@export("film_fail")
+pub fn film_fail(mut state: [State], cell: u32) -> u32 {
+    state[0].script = 16.0
+    if state[0].cells.fail(cell.to_u64()) { 1 } else { 0 }
+}
+
+/// Copies out shader `which` and answers its length.
+@export("film_shader")
+pub fn film_shader(which: u32, mut out: [u8]) -> u32 {
+    let text: str = match which { 0 => DOT_VERTEX, 1 => DOT_PIXEL, 2 => ORB_VERTEX, 3 => ORB_PIXEL, 4 => SCREEN_VERTEX, 5 => SHRINK, 6 => SPREAD, _ => FINISH }
+    let bytes: [u8] = text
+    for i in 0..bytes.len() { out[i] = bytes[i] }
+    bytes.len().to_u32()
+}

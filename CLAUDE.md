@@ -53,7 +53,7 @@ bd close <id>         # Complete work
 
 ## Build & Test
 
-No build step: static HTML on GitHub Pages, deployed from `master`.
+No build step, except for `film/`: static HTML on GitHub Pages, deployed from `master`.
 
 ```bash
 python3 -m http.server 8000      # from the repo root; open http://127.0.0.1:8000/ (not localhost)
@@ -71,9 +71,10 @@ npx tailwindcss@3 -c tailwind.config.js -i assets/css/tailwind.src.css -o assets
 
 ## Architecture Overview
 
-- `index.html`: the home page. Renders bio, stats and every project card from `variations/data.js`.
-- `variations/data.js`: the single source of content (`window.SITE`). `variations/sim.js` is the live resiliency-engine simulation shared by the home page and `variations/control-plane/`.
-- `variations/`: alternate home designs (`control-plane/`, `constellation/`, `os/`) plus a chooser at `variations/index.html`.
+- `index.html`: the home page, seven chapters over a film. Chapter text is in the HTML; the work list and bio come from `variations/data.js`.
+- `film/`: the film. `*.blood` (shapes, camera, shaders, tests) compiles to the committed `film.wasm`; `film.js` hands it to WebGL2, `page.js` and `page.css` are the page. After changing a `.blood` file run `film/build.sh` (needs [Blood](https://blood-lang.org) and a Clang with a WebAssembly backend; set `WASM_CC` if the default has none). `courts.bin` comes from `python3 film/pack_courts.py ../court-finder`.
+- `variations/data.js`: the single source of content (`window.SITE`). `variations/sim.js` is the live resiliency-engine simulation shared by `variations/editorial/` and `variations/control-plane/`.
+- `variations/`: alternate home designs (`editorial/`, the home page until December 2026, `control-plane/`, `constellation/`, `os/`) plus a chooser at `variations/index.html`.
 - `classic.html`: the previous home page, frozen, with its own copy of the content.
 - Writeups and project pages (`tennis-part{1,2,3}.html`, `llm-router-lessons.html`, `flywheel-writeup.html`, `card-auth-saga.html`, `aegis.html`, `rocketlab.html`, `SeniorProject.html`, `posenetdemo.html`) share `assets/css/article.css`. `dora.html` reads each repo's `docs/dora.json`.
 - `theory-simulations/`: a self-contained atlas of 53 simulations (plain scripts, no dependencies); see its README.

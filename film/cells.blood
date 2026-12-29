@@ -1,0 +1,38 @@
+/// The routing model: three cells take the traffic, and a failed one hands its share to the others.
+namespace film
+
+@derive(Copy)
+@repr(C)
+pub struct Cells {
+    /// 1 when a cell is well, 0 when it is down.
+    health: [f32; 3]
+    /// The share of the traffic each gets.
+    share: [f32; 3]
+    /// Seconds each has left to be down.
+    down: [f32; 3]
+}
+
+pub fn Cells.new() -> Cells { Cells { health: [1.0; 3], share: [0.33333334; 3], down: [0.0; 3] } }
+
+/// Takes cell `i` down for a while, unless it is the last one standing.
+pub fn Cells.fail(mut c: Cells, i: u64) -> bool {
+    let up: u64 = 0
+    for k in 0u64..3 { if c.down[k] <= 0.0 { up += 1 } }
+    if i > 2 || up < 2 || c.down[i] > 0.0 { return false }
+    c.down[i] = 6.0
+    true
+}
+
+pub fn Cells.step(mut c: Cells, dt: f32) {
+    let want: [f32; 3] = [0.0; 3]
+    let sum: f32 = 0.0
+    for i in 0u64..3 {
+        c.down[i] = (c.down[i] - dt).max(0.0)
+        let goal: f32 = if c.down[i] > 0.0 { 0.0 } else { 1.0 }
+        c.health[i] += (goal - c.health[i]) * (1.0 - std.f32.exp(-dt * 5.0))
+        // Traffic follows what is known to be well, a moment later.
+        want[i] = if goal > 0.5 { 1.0 } else { 0.0 }
+        sum += want[i]
+    }
+    for i in 0u64..3 { c.share[i] += (want[i] / sum.max(1.0) - c.share[i]) * (1.0 - std.f32.exp(-dt * 2.6)) }
+}

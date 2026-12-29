@@ -1,0 +1,54 @@
+/// Points and small sums. One unit is the radius of a tennis ball, 3.3 cm.
+namespace film
+
+pub const TAU: f32 = 6.2831855
+
+@derive(Copy)
+@repr(C)
+pub struct V { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0 }
+
+pub fn v(x: f32, y: f32, z: f32) -> V { V { x, y, z } }
+pub fn V.add(a: V, b: V) -> V { v(a.x + b.x, a.y + b.y, a.z + b.z) }
+pub fn V.sub(a: V, b: V) -> V { v(a.x - b.x, a.y - b.y, a.z - b.z) }
+pub fn V.mul(a: V, k: f32) -> V { v(a.x * k, a.y * k, a.z * k) }
+pub fn V.dot(a: V, b: V) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+pub fn V.cross(a: V, b: V) -> V { v(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
+pub fn V.size(a: V) -> f32 { std.f32.sqrt(a.dot(a)) }
+pub fn V.unit(a: V) -> V { a.mul(1.0 / a.size().max(1.0e-9)) }
+pub fn V.toward(a: V, b: V, t: f32) -> V { a.add(b.sub(a).mul(t)) }
+
+pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+pub fn unit(t: f32) -> f32 { t.max(0.0).min(1.0) }
+/// 0 before `a`, 1 after `b`, smooth between.
+pub fn ease(a: f32, b: f32, t: f32) -> f32 {
+    let u = unit((t - a) / (b - a))
+    u * u * (3.0 - 2.0 * u)
+}
+pub fn fract(x: f32) -> f32 { x - std.f32.floor(x) }
+/// A hump of height 1 at 0 that is gone by `w`.
+pub fn near(x: f32, w: f32) -> f32 {
+    let u = unit(1.0 - std.f32.abs(x) / w)
+    u * u
+}
+
+/// The same number from 0 to 1 for the same `n`, with no pattern to the eye.
+@overflow(wrap)
+pub fn chance(n: u32) -> f32 {
+    let h = n * 0x9e37_79b1
+    h = (h ^ (h >> 15)) * 0x85eb_ca77
+    h = (h ^ (h >> 13)) * 0xc2b2_ae3d
+    ((h ^ (h >> 16)) >> 8).to_f32() / 16777216.0
+}
+
+/// Point `i` of `n` spread evenly over a unit ball's surface.
+pub fn even(i: f32, n: f32) -> V {
+    let y = 1.0 - 2.0 * (i + 0.5) / n
+    let (r, a) = (std.f32.sqrt((1.0 - y * y).max(0.0)), fract(i * 0.61803399) * TAU)
+    v(r * std.f32.cos(a), y, r * std.f32.sin(a))
+}
+
+/// A place on a globe of radius 1 that has the middle of the US, 97 degrees west, toward +z.
+pub fn globe(lat: f32, lon: f32) -> V {
+    let (a, b) = (lat * TAU / 360.0, (lon + 97.0) * TAU / 360.0)
+    v(std.f32.cos(a) * std.f32.sin(b), std.f32.sin(a), std.f32.cos(a) * std.f32.cos(b))
+}

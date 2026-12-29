@@ -1,0 +1,277 @@
+/// The seven shapes the lights take. Each answers where one light is, and its colour.
+namespace film
+
+pub const LIGHTS: u64 = 39534
+priv const M: f32 = 30.3 // units in a metre: the court is true to the ball
+
+/// What never changes about a light.
+@derive(Copy)
+@repr(C)
+pub struct Seed { felt: V, seam: f32, court: V, a: f32, lean: V, b: f32 }
+
+/// One light, or one stroke, as the GPU draws it. `kind`: 0 light, 1 felt, 2 stroke.
+@derive(Copy)
+@repr(C)
+pub struct Dot { a: V, b: V, hue: V, wide: f32, kind: f32, late: f32 }
+
+@derive(Copy)
+pub struct Spot { at: V, hue: V, wide: f32 = 1.6 }
+
+pub const FLOOR: V = V { x: 0.0, y: -88.0, z: -372.0 }
+pub const ROUTE: V = V { x: 0.0, y: 900.0, z: -2600.0 }
+pub const ENGINE: V = V { x: 1800.0, y: 1500.0, z: -4200.0 }
+pub const DOME: V = V { x: 3600.0, y: 600.0, z: -6200.0 }
+pub const EARTH: V = V { x: 5200.0, y: 1800.0, z: -9000.0 }
+pub const GLOBE: f32 = 400.0
+
+pub const OPTIC: V = V { x: 0.78, y: 1.0, z: 0.13 }
+pub const CHALK: V = V { x: 0.86, y: 0.93, z: 1.0 }
+pub const HARD: V = V { x: 0.10, y: 0.36, z: 1.0 }
+pub const CLAY: V = V { x: 1.0, y: 0.23, z: 0.05 }
+pub const AMBER: V = V { x: 1.0, y: 0.62, z: 0.2 }
+
+/// The seam: the curve that cuts a ball into two equal pieces of felt.
+pub fn seam(t: f32) -> V {
+    v(0.75 * std.f32.cos(t) + 0.25 * std.f32.cos(3.0 * t), 0.75 * std.f32.sin(t) - 0.25 * std.f32.sin(3.0 * t), 0.8660254 * std.f32.sin(2.0 * t))
+}
+
+pub fn Seed.make(i: u64, lat: u16, lon: u16) -> Seed {
+    let n = i.to_u32()
+    let felt = even(i.to_f32(), LIGHTS.to_f32())
+    let close: f32 = 9.0
+    for k in 0u64..160 { close = close.min(felt.sub(seam(k.to_f32() / 160.0 * TAU)).size()) }
+    let any = v(chance(n * 5 + 1) - 0.5, chance(n * 5 + 2) - 0.5, chance(n * 5 + 3) - 0.5)
+    Seed {
+        felt
+        seam: close
+        court: globe(lat.to_f32() / 65535.0 * 90.0, 0.0 - lon.to_f32() / 65535.0 * 180.0)
+        a: chance(n * 5 + 4)
+        lean: any.sub(felt.mul(any.dot(felt)))
+        b: chance(n * 5 + 5)
+    }
+}
+
+/// What the shapes need to know about the moment.
+@derive(Copy)
+pub struct Now { t: f32, cells: Cells, tilt: [V; 3] }
+
+pub fn spin(n: Now, p: V) -> V { n.tilt[0].mul(p.x).add(n.tilt[1].mul(p.y)).add(n.tilt[2].mul(p.z)) }
+
+pub fn place(form: u32, i: u64, s: Seed, n: Now) -> Spot {
+    match form {
+        0 => on_ball(s, n)
+        1 => on_court(i, s, n)
+        2 => on_route(i, s, n)
+        3 => in_engine(i, s, n)
+        4 => on_dome(i, s, n)
+        5 => in_earth(i, s, n)
+        _ => at_home(i, s, n)
+    }
+}
+
+priv fn on_ball(s: Seed, n: Now) -> Spot { Spot { at: spin(n, s.felt).mul(1.03), hue: OPTIC.mul(0.5), wide: 0.0056 } }
+
+pub fn metres(p: V) -> V { FLOOR.add(p.mul(M)) }
+
+/// The rally as a long exposure: the lights hold the last dozen shots, under a bowl of seats.
+priv fn on_court(i: u64, s: Seed, n: Now) -> Spot {
+    if i < 13000 {
+        let shots = n.t / SHOT + 40.0
+        let back = s.a * 14.0
+        let when = shots - back
+        let which = std.f32.floor(when)
+        let fade = 1.0 - s.a
+        let p = shot(which.to_u32(), when - which)
+        return Spot { at: metres(p).add(s.lean.mul(1.4)), hue: OPTIC.mul(0.12 + 1.5 * fade * fade * fade), wide: 0.7 }
+    }
+    if i < 17500 {
+        // The net sags to its strap in the middle.
+        let x = (s.a * 2.0 - 1.0) * (WIDE + 0.9)
+        let high = mix(NET, 1.07, unit(std.f32.abs(x) / 6.4))
+        let row = if i % 5 == 0 { 1.0 } else { std.f32.floor(s.b * 16.0) / 16.0 }
+        return Spot { at: metres(v(x, row * high, 0.0)), hue: CHALK.mul(if i % 5 == 0 { 0.8 } else { 0.22 }), wide: 0.6 }
+    }
+    if i < 22000 {
+        // Light off the hard court.
+        let p = v((s.a * 2.0 - 1.0) * 9.1, 0.0, (s.b * 2.0 - 1.0) * 18.3)
+        let inside = std.f32.abs(p.x) < WIDE && std.f32.abs(p.z) < LONG
+        return Spot { at: metres(p), hue: HARD.mul(if inside { 0.5 } else { 0.16 }), wide: 1.3 }
+    }
+    // Seats, in rows that rise and step back.
+    let tier = std.f32.floor(s.b * 26.0)
+    let a = s.a * TAU
+    let (c, d) = (std.f32.cos(a), std.f32.sin(a))
+    let square = 1.0 / std.f32.pow(std.f32.pow(std.f32.abs(c), 4.0) + std.f32.pow(std.f32.abs(d), 4.0), 0.25)
+    let up = 1.6 + tier * 0.52 + (if tier > 12.0 { 2.6 } else { 0.0 })
+    let at = v(c * square * (13.0 + tier * 0.82), up, d * square * (22.0 + tier * 0.82))
+    let flash = near(fract(n.t * 0.11 + chance(i.to_u32() + 77) * 1.0) - 0.5, 0.012)
+    let tone = AMBER.toward(CHALK, chance(i.to_u32() + 9))
+    Spot { at: metres(at), hue: tone.mul(0.16 + 5.0 * flash), wide: 1.5 }
+}
+
+priv const LANE: f32 = 270.0
+pub fn cell(i: u64) -> V { ROUTE.add(v(0.0, (1.0 - i.to_f32()) * LANE, 0.0)) }
+
+/// Authorizations from left to right, through whichever cells are well.
+priv fn on_route(i: u64, s: Seed, n: Now) -> Spot {
+    if i < 27000 {
+        let u = fract(s.a + n.t * (0.075 + 0.03 * s.b))
+        let pick = chance(i.to_u32() + 501)
+        // Crossing from one cell's share to the next is a short slide, so a change of route bends the stream.
+        let (one, two) = (n.cells.share[0], n.cells.share[0] + n.cells.share[1])
+        let lane = 1.0 - ease(one - 0.012, one + 0.012, pick) - ease(two - 0.012, two + 0.012, pick)
+        let split = ease(0.16, 0.42, u) * (1.0 - ease(0.58, 0.84, u))
+        let tight = mix(13.0, 46.0, split) * std.f32.sqrt(s.b)
+        let turn = s.a * 91.0 + u * 14.0
+        let x = (u - 0.5) * 1900.0
+        let at = v(x, lane * LANE * split + tight * std.f32.cos(turn), tight * std.f32.sin(turn))
+        let hot = near(u - 0.5, 0.09) * split
+        let ends = unit(u * 14.0) * unit((1.0 - u) * 14.0)
+        let hue = CHALK.toward(OPTIC, ease(0.42, 0.56, u)).mul((0.34 + 0.9 * hot) * ends)
+        return Spot { at: ROUTE.add(at), hue, wide: 1.7 }
+    }
+    // The cells themselves: three rings each, that come apart when one fails.
+    let k = i % 3
+    let well = n.cells.health[k]
+    let hoop = (i / 3) % 4
+    let a = s.a * TAU + n.t * (if hoop % 2 == 0 { 0.5 } else { -0.35 }) * well
+    let r = 78.0 + hoop.to_f32() * 13.0 + (s.b - 0.5) * 5.0
+    let x = (hoop.to_f32() - 1.5) * 24.0
+    let at = v(x, r * std.f32.cos(a), r * std.f32.sin(a))
+    let loose = s.lean.mul(260.0 * (1.0 - well)).add(v(0.0, -40.0 * (1.0 - well) * s.b, 0.0))
+    let hue = CLAY.mul(1.7).toward(HARD.toward(CHALK, 0.35).mul(0.8), well)
+    Spot { at: cell(k).add(at).add(loose), hue, wide: 1.7 }
+}
+
+/// The bell's radius at `u`: 0 the injector, 0.36 the throat, 1 the lip.
+priv fn bell(u: f32) -> f32 {
+    if u < 0.2 { return 118.0 }
+    if u < 0.36 { return mix(118.0, 56.0, ease(0.2, 0.36, u)) }
+    let w = (u - 0.36) / 0.64
+    56.0 + 164.0 * (1.0 - (1.0 - w) * (1.0 - w)) * 0.95 + 8.0 * w
+}
+
+/// A rocket engine: cooling channels down the bell, and shock diamonds in the plume.
+priv fn in_engine(i: u64, s: Seed, n: Now) -> Spot {
+    if i < 15000 {
+        let rib = std.f32.floor(s.a * 90.0) / 90.0
+        let hoop = i % 6 == 0
+        let u = if hoop { std.f32.floor(s.b * 13.0) / 13.0 + 0.03 } else { s.b }
+        let a = (if hoop { s.a } else { rib }) * TAU
+        let r = bell(u)
+        // Coolant runs up the channels; the throat glows hottest.
+        let pulse = near(fract(u * 2.0 + n.t * 0.5 + rib * 3.0) - 0.5, 0.2)
+        let heat = near(u - 0.36, 0.3)
+        let hue = HARD.toward(CHALK, 0.3).toward(CLAY.toward(AMBER, 0.4), heat).mul(0.24 + 0.7 * heat + 0.7 * pulse)
+        return Spot { at: ENGINE.add(v(r * std.f32.cos(a), 330.0 - u * 500.0, r * std.f32.sin(a))), hue, wide: 1.5 }
+    }
+    let u = fract(s.a + n.t * (0.5 + 0.35 * s.b))
+    let long = 1500.0
+    let beat = fract(u * 5.5)
+    let calm = 1.0 - ease(0.45, 0.95, u)
+    // The jet pinches where each shock meets the axis.
+    let pinch = 1.0 - 0.13 * calm * std.f32.sin(beat * TAU / 2.0)
+    let r = std.f32.sqrt(chance(i.to_u32() + 31)) * (206.0 * pinch + 190.0 * u * u)
+    let a = chance(i.to_u32() + 83) * TAU
+    let core = 1.0 - unit(r / 210.0)
+    // Two cones, point to point, are bright inside.
+    let cone = 0.86 * std.f32.abs(1.0 - 2.0 * beat) + 0.05
+    let diamond = ease(0.0, 0.16, cone - r / 206.0) * calm * (0.35 + 0.65 * std.f32.abs(1.0 - 2.0 * beat))
+    let rough = s.lean.mul(150.0 * u * u * std.f32.sin(n.t * 7.0 + s.b * 40.0))
+    let hue = HARD.toward(AMBER, ease(0.02, 0.5, u)).toward(CLAY, ease(0.4, 1.0, u))
+    let light = (0.16 + 0.34 * core) * (1.0 - u) + 1.5 * diamond
+    Spot { at: ENGINE.add(v(r * std.f32.cos(a), -172.0 - u * long, r * std.f32.sin(a))).add(rough), hue: hue.toward(CHALK, diamond * 0.8).mul(light), wide: 2.0 }
+}
+
+pub const RAIDS: u64 = 12
+priv const SHELL: f32 = 440.0
+/// Threat `k` strikes the shell once a round. Answers the way it comes from, and how far through its round it is.
+pub fn raid(k: u64, t: f32) -> (V, f32) {
+    let clock = t * 0.16 + k.to_f32() / RAIDS.to_f32()
+    let which = std.f32.floor(clock)
+    let n = (which.to_u32() * 13 + k.to_u32()) * 7 + 5
+    let (a, up) = (chance(n) * TAU, 0.2 + 0.7 * chance(n + 1))
+    let r = std.f32.sqrt(1.0 - up * up)
+    (v(r * std.f32.cos(a), up, r * std.f32.sin(a)), clock - which)
+}
+
+/// A drone swarm holds a half shell; each strike rings it like a bell.
+priv fn on_dome(i: u64, s: Seed, n: Now) -> Spot {
+    if i < 28000 {
+        let p = even(i.to_f32(), 56000.0)
+        let drone = chance(i.to_u32() + 11) < 0.022
+        let (push, light): (f32, f32) = (0.0, 0.0)
+        for k in 0u64..RAIDS {
+            let (way, u) = raid(k, n.t)
+            if u < 0.5 { continue }
+            let since = (u - 0.5) * 2.0
+            let ring = near(std.f32.sqrt((2.0 - 2.0 * p.dot(way)).max(0.0)) - since * 0.8, 0.09) * (1.0 - since)
+            push += ring
+            light += ring
+        }
+        let at = p.mul(SHELL * (1.0 - 0.045 * push))
+        let edge = near(p.y, 0.05)
+        let hue = HARD.toward(CHALK, 0.25).mul(0.15 + 0.6 * edge).add(OPTIC.mul(1.5 * light + (if drone { 1.6 } else { 0.0 })))
+        return Spot { at: DOME.add(at), hue, wide: if drone { 3.4 } else { 1.5 } }
+    }
+    if i < 34500 {
+        let (way, u) = raid(i % RAIDS, n.t)
+        let along = unit(u * 2.0)
+        if u < 0.5 {
+            let trail = s.a * 0.34 * along
+            let far = SHELL + 1250.0 * (1.0 - along + trail)
+            let hue = CLAY.mul((1.0 - s.a) * 1.5 * unit(along * 5.0))
+            return Spot { at: DOME.add(way.mul(far)).add(s.lean.mul(5.0 + 26.0 * s.a)), hue, wide: 1.8 }
+        }
+        // Caught: it bursts outward and dies.
+        let since = (u - 0.5) * 2.0
+        let burst = 1.0 - (1.0 - since) * (1.0 - since)
+        let out = way.mul(0.5 * s.b).add(s.lean.mul(1.8)).mul(260.0 * burst)
+        let left = (1.0 - since) * (1.0 - since)
+        return Spot { at: DOME.add(way.mul(SHELL)).add(out), hue: CLAY.toward(AMBER, left).mul(2.4 * left * left), wide: 1.8 }
+    }
+    let hoop = std.f32.floor(s.b * 11.0) + 1.0
+    let r = hoop * 40.0
+    let a = s.a * TAU
+    Spot { at: DOME.add(v(r * std.f32.cos(a), 0.0, r * std.f32.sin(a))), hue: HARD.mul(0.36), wide: 1.3 }
+}
+
+/// Where the Earth's layers end, as parts of its radius: inner core, outer core, 660 km, crust.
+pub const LAYERS: [f32; 4] = [0.1917, 0.5462, 0.8964, 1.0]
+priv const QUAKE: V = V { x: 0.0, y: 0.5, z: 0.8660254 }
+
+/// The Earth with a quarter cut away, and a quake crossing the cut.
+priv fn in_earth(i: u64, s: Seed, n: Now) -> Spot {
+    if i < 19000 {
+        // The cut face: half discs at +x and at +z round the axis.
+        let r = std.f32.sqrt(s.a)
+        let a = (s.b - 0.5) * TAU / 2.0
+        let (flat, high) = (r * std.f32.cos(a), r * std.f32.sin(a))
+        let p = if i % 2 == 0 { v(flat, high, 0.0) } else { v(0.0, high, flat) }
+        let hue = if r < LAYERS[0] { AMBER.toward(CHALK, 0.6).mul(1.5) } else if r < LAYERS[1] { AMBER.mul(0.8) } else if r < LAYERS[2] { CLAY.mul(0.42) } else { HARD.mul(0.5) }
+        let rim: f32 = 0.0
+        for l in LAYERS { rim = rim.max(near(r - l, 0.012)) }
+        // Waves reach a place after its distance from the quake.
+        let far = p.sub(QUAKE).size()
+        let wave = near(fract(n.t * 0.16) * 2.6 - far, 0.07) + 0.6 * near(fract(n.t * 0.16) * 1.5 - far, 0.05)
+        let q = v((p.x - p.z) * 0.70710677, p.y, (p.x + p.z) * 0.70710677)
+        return Spot { at: EARTH.add(q.mul(GLOBE)), hue: hue.add(CHALK.mul(0.9 * rim + 1.3 * wave)), wide: 1.7 }
+    }
+    if i < 23000 {
+        let p = even((i - 19000).to_f32(), 4000.0)
+        return Spot { at: EARTH.add(p.mul(GLOBE * LAYERS[0])), hue: AMBER.toward(CHALK, 0.5).mul(1.2), wide: 1.7 }
+    }
+    // The crust, except over the cut. What would fall there waits just above, as air.
+    let p = even((i - 23000).to_f32(), 16534.0)
+    let open = p.z > std.f32.abs(p.x)
+    // The missing piece becomes a thin air round the whole.
+    let at = if open { even((i * 7919 % 16534).to_f32(), 16534.0) } else { p }
+    let air = if open { 1.05 + 0.10 * s.a * s.a } else { 1.0 }
+    Spot { at: EARTH.add(at.mul(GLOBE * air)), hue: HARD.toward(CHALK, 0.3 * s.b).mul(if open { 0.12 } else { 0.55 }), wide: 1.7 }
+}
+
+/// Every light at its own court.
+priv fn at_home(i: u64, s: Seed, n: Now) -> Spot {
+    let twinkle = 0.75 + 0.5 * std.f32.sin(n.t * (0.6 + s.b) + s.a * 40.0)
+    Spot { at: EARTH.add(s.court.mul(GLOBE * 1.001)), hue: OPTIC.toward(CHALK, 0.25 * s.b).mul(0.62 * twinkle), wide: 0.42 }
+}

@@ -1,0 +1,255 @@
+/// The take: the camera, and the frame it sees. `s` is how far the page is scrolled, one per chapter.
+namespace film
+
+pub const STROKES: u64 = 4200
+pub const ORBS: u64 = 3
+priv const FOCAL: f32 = 2.5
+
+/// Something solid and round. `kind`: 0 the tennis ball, 1 the Earth, 2 its core.
+@derive(Copy)
+@repr(C)
+pub struct Orb { at: V, size: f32, x: V, y: V, kind: f32, gain: f32 }
+
+/// What the page keeps between frames.
+@derive(Copy)
+@repr(C)
+pub struct State { cells: Cells, s: f32, t: f32, look: [f32; 2], view: [f32; 16], frames: f32, script: f32 }
+
+/// `drift` is the pointer, from -1 to 1. `still` stops the clock.
+@derive(Copy)
+@repr(C)
+pub struct Input { goal: f32, passed: f32, wide: f32, high: f32, drift: [f32; 2], still: f32 }
+
+@derive(Copy)
+@repr(C)
+pub struct Scene {
+    view: [f32; 16]
+    before: [f32; 16]
+    right: V
+    focus: f32
+    up: V
+    blur: f32
+    ahead: V
+    shutter: f32
+    eye: V
+    count: f32
+    /// Focal lengths, then how far the picture is shifted.
+    lens: [f32; 4]
+    mood: V
+    s: f32
+}
+
+@derive(Copy)
+priv struct Key { s: f32, on: V, far: f32, yaw: f32, pitch: f32, shift: [f32; 2], mood: V }
+
+priv const NIGHT: V = V { x: 0.010, y: 0.020, z: 0.034 }
+priv const HOME: V = V { x: 5210.0, y: 2030.0, z: -8682.0 }
+
+priv const KEYS: [Key; 15] = [
+    Key { s: 0.0, on: V {}, far: 3.9, yaw: 0.55, pitch: 0.10, shift: [0.34, 0.06], mood: V { x: 0.014, y: 0.022, z: 0.022 } }
+    Key { s: 0.3, on: V {}, far: 4.5, yaw: 0.8, pitch: 0.16, shift: [0.34, 0.04], mood: V { x: 0.014, y: 0.022, z: 0.022 } }
+    Key { s: 0.95, on: V { x: 0.0, y: -30.0, z: -330.0 }, far: 1050.0, yaw: 0.42, pitch: 0.36, shift: [0.20, 0.10], mood: NIGHT }
+    Key { s: 1.4, on: V { x: 0.0, y: -40.0, z: -360.0 }, far: 900.0, yaw: -0.2, pitch: 0.27, shift: [0.18, 0.10], mood: NIGHT }
+    Key { s: 1.95, on: V { x: 0.0, y: 900.0, z: -2600.0 }, far: 2650.0, yaw: -0.74, pitch: 0.24, shift: [0.36, 0.16], mood: NIGHT }
+    Key { s: 2.4, on: V { x: 0.0, y: 900.0, z: -2600.0 }, far: 2500.0, yaw: -0.42, pitch: 0.16, shift: [0.36, 0.14], mood: NIGHT }
+    Key { s: 2.95, on: V { x: 1800.0, y: 1130.0, z: -4200.0 }, far: 2500.0, yaw: 0.3, pitch: -0.10, shift: [0.30, 0.04], mood: V { x: 0.024, y: 0.016, z: 0.024 } }
+    Key { s: 3.4, on: V { x: 1800.0, y: 1230.0, z: -4200.0 }, far: 2100.0, yaw: 0.85, pitch: -0.24, shift: [0.30, 0.04], mood: V { x: 0.028, y: 0.016, z: 0.020 } }
+    Key { s: 3.95, on: V { x: 3600.0, y: 780.0, z: -6200.0 }, far: 2150.0, yaw: 0.6, pitch: 0.16, shift: [0.24, 0.02], mood: NIGHT }
+    Key { s: 4.4, on: V { x: 3600.0, y: 780.0, z: -6200.0 }, far: 1800.0, yaw: 1.1, pitch: 0.30, shift: [0.24, 0.02], mood: NIGHT }
+    Key { s: 4.95, on: EARTH, far: 1750.0, yaw: 0.42, pitch: 0.22, shift: [0.30, 0.0], mood: V { x: 0.022, y: 0.017, z: 0.026 } }
+    Key { s: 5.4, on: EARTH, far: 1500.0, yaw: -0.28, pitch: 0.12, shift: [0.30, 0.0], mood: V { x: 0.022, y: 0.017, z: 0.026 } }
+    Key { s: 5.95, on: HOME, far: 560.0, yaw: -0.10, pitch: 0.46, shift: [0.22, 0.24], mood: NIGHT }
+    Key { s: 6.3, on: HOME, far: 500.0, yaw: 0.10, pitch: 0.54, shift: [0.22, 0.24], mood: NIGHT }
+    Key { s: 7.0, on: HOME, far: 430.0, yaw: 0.24, pitch: 0.60, shift: [0.20, 0.22], mood: NIGHT }
+]
+
+priv fn shot_at(s: f32) -> Key {
+    let last = KEYS.len() - 1
+    if s <= KEYS[0].s { return KEYS[0] }
+    if s >= KEYS[last].s { return KEYS[last] }
+    let k: u64 = 1
+    while KEYS[k].s < s { k += 1 }
+    let (a, b) = (KEYS[k - 1], KEYS[k])
+    let u = ease(a.s, b.s, s)
+    // Distances span three powers of ten, so they change by doublings, and the aim follows them.
+    let far = std.f32.exp(mix(std.f32.ln(a.far), std.f32.ln(b.far), u))
+    let aim = if b.far > a.far * 8.0 { (far - a.far) / (b.far - a.far) } else { u }
+    Key {
+        s
+        on: a.on.toward(b.on, aim)
+        far
+        yaw: mix(a.yaw, b.yaw, u)
+        pitch: mix(a.pitch, b.pitch, u)
+        shift: [mix(a.shift[0], b.shift[0], u), mix(a.shift[1], b.shift[1], u)]
+        mood: a.mood.toward(b.mood, u)
+    }
+}
+
+pub fn State.new() -> State {
+    State { cells: Cells.new(), s: -1.0, t: 20.0, look: [0.0; 2], view: [0.0; 16], frames: 0.0, script: 3.0 }
+}
+
+/// How far light `s` has gone from chapter `k`'s shape to the next, at `u` through the chapter.
+pub fn gone(u: f32, late: f32) -> f32 { ease(0.42 + 0.22 * late, 0.70 + 0.22 * late, u) }
+
+priv fn tilt_at(t: f32) -> [V; 3] {
+    let (a, b) = (t * 0.22, 0.5 + 0.12 * std.f32.sin(t * 0.17))
+    let (sa, ca, sb, cb) = (std.f32.sin(a), std.f32.cos(a), std.f32.sin(b), std.f32.cos(b))
+    let x = v(ca, sa * sb, 0.0 - sa * cb)
+    let y = v(0.0, cb, sb)
+    [x, y, x.cross(y)]
+}
+
+/// Lays out one frame. `was` holds where each light stood in the last one.
+pub fn frame(mut st: State, input: Input, seeds: [Seed], mut was: [V], mut dots: [Dot], mut orbs: [Orb]) -> Scene {
+    let dt = input.passed.max(0.0).min(0.1)
+    let first = st.frames < 0.5
+    st.frames += 1.0
+    if input.still < 0.5 { st.t += dt }
+    st.s = if first || input.still > 0.5 { input.goal } else { st.s + (input.goal - st.s) * (1.0 - std.f32.exp(-dt * 5.5)) }
+    for i in 0u64..2 { st.look[i] += (input.drift[i] - st.look[i]) * (1.0 - std.f32.exp(-dt * 3.0)) }
+    let s = st.s.max(0.0).min(7.0)
+
+    // While the routing chapter is up, a cell fails now and then by itself.
+    if s > 1.6 && s < 2.6 {
+        st.script -= dt
+        if st.script < 0.0 {
+            let _ = st.cells.fail((st.t * 7.0).to_u32().to_u64() % 3)
+            st.script = 13.0
+        }
+    }
+    if input.still < 0.5 { st.cells.step(dt) }
+
+    let now = Now { t: st.t, cells: st.cells, tilt: tilt_at(st.t) }
+
+    // Camera
+    let key = shot_at(s)
+    let aspect = input.wide / input.high.max(1.0)
+    let tall = unit((1.25 - aspect) / 0.7)
+    let far = key.far * mix(1.0, 1.75, tall)
+    let yaw = key.yaw + st.look[0] * 0.10
+    let pitch = key.pitch + st.look[1] * 0.06
+    let back = v(std.f32.cos(pitch) * std.f32.sin(yaw), std.f32.sin(pitch), std.f32.cos(pitch) * std.f32.cos(yaw))
+    let eye = key.on.add(back.mul(far))
+    let ahead = back.mul(-1.0)
+    let right = ahead.cross(v(0.0, 1.0, 0.0)).unit()
+    let up = right.cross(ahead)
+    // Wide screens keep the subject beside the words, tall ones above them.
+    let shift: [f32; 2] = [key.shift[0] * (1.0 - tall), mix(key.shift[1], 0.40, tall)]
+    let (fx, fy) = (FOCAL / aspect, FOCAL)
+    let (r, u, a) = (right.mul(fx).add(ahead.mul(shift[0])), up.mul(fy).add(ahead.mul(shift[1])), ahead)
+    let view: [f32; 16] = [r.x, u.x, 0.0, a.x, r.y, u.y, 0.0, a.y, r.z, u.z, 0.0, a.z, 0.0 - r.dot(eye), 0.0 - u.dot(eye), 0.0, 0.0 - a.dot(eye)]
+    let before = if first { view } else { st.view }
+    st.view = view
+
+    // Lights
+    let chapter = std.f32.floor(s).min(6.0)
+    let through = s - chapter
+    let form = chapter.to_u32()
+    let light = v(0.80, 0.62, 0.30).unit()
+    let rim = v(-0.70, 0.10, -0.62).unit()
+    for i in 0u64..LIGHTS {
+        let seed = seeds[i]
+        let m = if form < 6 { gone(through, seed.b) } else { 0.0 }
+        let spot = if m < 1.0 { place(form, i, seed, now) } else { place(form + 1, i, seed, now) }
+        if m > 0.0 && m < 1.0 {
+            let next = place(form + 1, i, seed, now)
+            // Off the straight line in the middle, so the flock swells as it flies.
+            let swell = std.f32.sin(m * TAU / 2.0) * (if form == 0 { 90.0 } else { 420.0 })
+            let glow = 1.0 + 0.8 * std.f32.sin(m * TAU / 2.0)
+            spot = Spot { at: spot.at.toward(next.at, m).add(seed.lean.mul(swell)), hue: spot.hue.toward(next.hue, m).mul(glow), wide: mix(spot.wide, next.wide, m * m) }
+        }
+        let on_ball = form == 0 && m <= 0.0
+        if on_ball {
+            // A fibre of felt: combed over, matted near the seam, lit from the upper left and from behind.
+            let n = spin(now, seed.felt)
+            let nap = ease(0.03, 0.12, seed.seam)
+            let comb = spin(now, seed.lean)
+            let tip = n.mul(1.0 + nap * (0.012 + 0.04 * seed.a)).add(comb.mul(0.14 * nap))
+            let day = unit(n.dot(light) * 0.8 + 0.2)
+            let edge = unit(n.dot(rim) * 0.9 + 0.1)
+            let hue = OPTIC.mul((0.018 + 0.62 * day * day) * (0.45 + 0.75 * seed.a)).add(v(0.72, 0.95, 0.42).mul(0.55 * edge * edge * edge))
+            // Fibres are not sorted, so those on the far side are left out: they would show over the near ones.
+            let faces = ease(-0.06, 0.06, n.dot(eye.sub(n).unit()))
+            dots[i] = Dot { a: n.mul(0.95), b: tip, hue: hue.mul(nap * faces), wide: spot.wide, kind: 1.0, late: nap * faces }
+        } else {
+            // A light that starts its round again must not streak across the picture.
+            let jumped = was[i].sub(spot.at).size() > 260.0 && m <= 0.0
+            dots[i] = Dot { a: if first || jumped || input.still > 0.5 { spot.at } else { was[i] }, b: spot.at, hue: spot.hue, wide: spot.wide, kind: 0.0, late: 1.0 }
+        }
+        was[i] = spot.at
+    }
+    let count = strokes(s, now, eye, mut dots)
+
+    // Solids
+    let in_play = shot_now(now.t)
+    let toss = ease(0.42, 0.9, s)
+    orbs[0] = Orb { at: V {}.toward(in_play, toss), size: 0.955, x: now.tilt[0], y: now.tilt[1], kind: 0.0, gain: if s < 1.8 { 1.0 + toss } else { 0.0 } }
+    let whole = ease(5.5, 5.95, s)
+    orbs[1] = Orb { at: EARTH, size: GLOBE * 0.992, x: v(1.0, 0.0, 0.0), y: v(0.0, 1.0, 0.0), kind: 1.0, gain: whole }
+    orbs[2] = Orb { at: EARTH, size: GLOBE * LAYERS[0] * 0.97, x: v(1.0, 0.0, 0.0), y: v(0.0, 1.0, 0.0), kind: 2.0, gain: ease(4.6, 5.0, s) * (1.0 - ease(5.4, 5.7, s)) }
+
+    let shutter = if input.still > 0.5 { 0.0 } else { (0.012 / dt.max(0.004)).min(1.0) }
+    Scene { view, before, right, focus: far, up, blur: if s < 0.5 { 0.004 } else { 0.0055 }, ahead, shutter, eye, count: count.to_f32(), lens: [fx, fy, shift[0], shift[1]], mood: key.mood, s }
+}
+
+pub fn shot_now(t: f32) -> V {
+    let k = t / SHOT + 40.0
+    let n = std.f32.floor(k)
+    metres(shot(n.to_u32(), k - n))
+}
+
+/// Lines and stars, after the lights. Answers how many dots there are in all.
+priv fn strokes(s: f32, now: Now, eye: V, mut dots: [Dot]) -> u64 {
+    let at = LIGHTS
+    for i in 0u64..2400 {
+        let way = even(i.to_f32() + 0.37, 2400.0).add(v(chance(i.to_u32() + 3), chance(i.to_u32() + 4), chance(i.to_u32() + 5)).mul(0.4)).unit()
+        let p = eye.add(way.mul(16000.0))
+        let big = chance(i.to_u32() + 6)
+        dots[at] = Dot { a: p, b: p, hue: CHALK.toward(AMBER, 0.5 * chance(i.to_u32() + 7)).mul((0.05 + 0.7 * big * big * big * big * big * big) * (0.25 + 0.75 * ease(0.4, 1.0, s))), wide: 4.0, kind: 3.0, late: 1.0 }
+        at += 1
+    }
+    let court = ease(0.45, 0.8, s) * (1.0 - ease(1.5, 1.8, s))
+    if court > 0.0 {
+        let lines: [[f32; 4]; 11] = [
+            [-WIDE, -LONG, -WIDE, LONG], [WIDE, -LONG, WIDE, LONG], [-SINGLES, -LONG, -SINGLES, LONG], [SINGLES, -LONG, SINGLES, LONG]
+            [-WIDE, -LONG, WIDE, -LONG], [-WIDE, LONG, WIDE, LONG], [-SINGLES, -6.4, SINGLES, -6.4], [-SINGLES, 6.4, SINGLES, 6.4]
+            [0.0, -6.4, 0.0, 6.4], [0.0, -LONG, 0.0, -11.6], [0.0, 11.6, 0.0, LONG]
+        ]
+        for l in lines {
+            dots[at] = Dot { a: metres(v(l[0], 0.01, l[1])), b: metres(v(l[2], 0.01, l[3])), hue: CHALK.mul(1.1 * court), wide: 1.5, kind: 2.0, late: 1.0 }
+            at += 1
+        }
+        let ball = shot_now(now.t)
+        dots[at] = Dot { a: shot_now(now.t - 0.03), b: ball, hue: OPTIC.mul(9.0 * court * ease(0.7, 0.9, s)), wide: 3.0, kind: 2.0, late: 1.0 }
+        at += 1
+    }
+    let raids = ease(3.6, 3.95, s) * (1.0 - ease(4.45, 4.7, s))
+    if raids > 0.0 {
+        for k in 0u64..RAIDS {
+            let (way, u) = raid(k, now.t)
+            if u >= 0.5 { continue }
+            let p = DOME.add(way.mul(440.0 + 1250.0 * (1.0 - u * 2.0)))
+            dots[at] = Dot { a: p, b: p.add(way.mul(26.0)), hue: CLAY.mul(5.0 * raids * unit(u * 10.0)), wide: 3.4, kind: 2.0, late: 1.0 }
+            at += 1
+        }
+    }
+    let home = ease(5.75, 5.98, s)
+    if home > 0.0 {
+        let nyc = globe(40.74, -73.99)
+        let beat = fract(now.t * 0.4)
+        dots[at] = Dot { a: EARTH.add(nyc.mul(GLOBE)), b: EARTH.add(nyc.mul(GLOBE + 46.0 * home)), hue: CLAY.mul(3.0 * home), wide: 0.55, kind: 2.0, late: 1.0 }
+        at += 1
+        let east = v(0.0, 1.0, 0.0).cross(nyc).unit()
+        let north = nyc.cross(east)
+        for j in 0u64..48 {
+            let r = 3.0 + 26.0 * beat
+            let (p, q) = (j.to_f32() / 48.0 * TAU, (j + 1).to_f32() / 48.0 * TAU)
+            let a = nyc.mul(GLOBE + 1.0).add(east.mul(r * std.f32.cos(p))).add(north.mul(r * std.f32.sin(p)))
+            let b = nyc.mul(GLOBE + 1.0).add(east.mul(r * std.f32.cos(q))).add(north.mul(r * std.f32.sin(q)))
+            dots[at] = Dot { a: EARTH.add(a), b: EARTH.add(b), hue: CLAY.mul(1.6 * home * (1.0 - beat)), wide: 0.4, kind: 2.0, late: 1.0 }
+            at += 1
+        }
+    }
+    at
+}

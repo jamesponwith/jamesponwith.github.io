@@ -1,0 +1,48 @@
+namespace film
+
+test "every shot of the rally clears the net, lands in court and ends where the next begins" {
+    for n in 0u32..400 {
+        let crossed: f32 = 99.0
+        let landed = V { y: 9.0 }
+        for k in 0u32..=600 {
+            let p = shot(n, k.to_f32() / 600.0)
+            if std.f32.abs(p.z) < 0.04 { crossed = crossed.min(p.y) }
+            if p.y < landed.y { landed = p }
+        }
+        assert crossed > NET
+        assert std.f32.abs(landed.z) < LONG && std.f32.abs(landed.x) < SINGLES
+        assert shot(n, 1.0).sub(shot(n + 1, 0.0)).size() < 0.001
+    }
+}
+
+test "a failed cell loses all its traffic, the rest take it, and one always stays up" {
+    let c = Cells.new()
+    assert c.fail(1)
+    assert !c.fail(1)
+    assert c.fail(0)
+    assert !c.fail(2)
+    for _ in 0u64..300 { c.step(0.016) }
+    assert c.share[2] > 0.99
+    assert std.f32.abs(c.share[0] + c.share[1] + c.share[2] - 1.0) < 0.001
+    for _ in 0u64..600 { c.step(0.016) }
+    assert std.f32.abs(c.share[1] - 0.3333) < 0.01
+}
+
+test "New York is east of the middle of the country, and the globe is round" {
+    let nyc = globe(40.74, -73.99)
+    assert nyc.x > 0.25 && nyc.y > 0.6 && nyc.z > 0.6
+    assert std.f32.abs(nyc.size() - 1.0) < 0.0001
+}
+
+test "every shape is finite at every moment" {
+    for i in 0u64..400 {
+        let seed = Seed.make(i * 98, 28000, 40000)
+        for form in 0u32..7 {
+            for t in 0u32..12 {
+                let p = place(form, i * 98, seed, Now { t: 20.0 + t.to_f32() * 3.7, cells: Cells.new(), tilt: [v(1.0, 0.0, 0.0), v(0.0, 1.0, 0.0), v(0.0, 0.0, 1.0)] })
+                assert std.f32.is_finite(p.at.size()) && std.f32.is_finite(p.hue.size())
+                assert p.at.size() < 20000.0
+            }
+        }
+    }
+}

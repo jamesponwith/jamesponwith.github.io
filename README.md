@@ -2,16 +2,17 @@
 
 Portfolio and writing of James Ponwith, Principal Software Engineer (resiliency systems for real-time card payments). Live at **https://jamesponwith.com**.
 
-Static HTML on GitHub Pages: no framework, no build step for the home page.
+Static HTML on GitHub Pages: no framework, no build step except for the film behind the home page (`film/build.sh`; its output is committed).
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `index.html` | Home page (Editorial design). Renders every project from `variations/data.js`. |
+| `index.html` | Home page: seven chapters over a film, then every project from `variations/data.js`. |
+| `film/` | The film: 39,534 lights computed in [Blood](https://blood-lang.org), drawn with WebGL2. Court locations © OpenStreetMap contributors (ODbL) and NYC Parks Open Data. |
 | `variations/data.js` | **The content.** Bio, stats and every project card. Edit this, not the HTML. |
-| `variations/sim.js` | The live resiliency-engine simulation, shared by the home page and Control Plane. |
-| `variations/` | Alternate home designs: `control-plane/`, `constellation/`, `os/`, plus a chooser at `variations/index.html`. |
+| `variations/sim.js` | The live resiliency-engine simulation, shared by Editorial and Control Plane. |
+| `variations/` | Alternate home designs: `editorial/`, `control-plane/`, `constellation/`, `os/`, plus a chooser at `variations/index.html`. |
 | `classic.html` | The previous home page, frozen. It keeps its own copy of the content. |
 | `tennis-part{1,2,3}.html`, `llm-router-lessons.html`, `flywheel-writeup.html` | Long-form writeups. |
 | `card-auth-saga.html`, `aegis.html`, `rocketlab.html` | Project case studies. |

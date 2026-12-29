@@ -1,0 +1,31 @@
+/// A tennis rally that never ends, in metres and seconds: real court, real gravity.
+namespace film
+
+pub const SHOT: f32 = 1.5
+pub const NET: f32 = 0.914
+pub const LONG: f32 = 11.885
+pub const WIDE: f32 = 5.485
+pub const SINGLES: f32 = 4.115
+priv const G: f32 = 9.81
+priv const HIT: f32 = 1.0
+
+priv fn side(n: u32) -> f32 { if n % 2 == 0 { 1.0 } else { -1.0 } }
+/// Where shot `n` is struck: just behind the baseline.
+priv fn struck(n: u32) -> V { v((chance(n * 3 + 1) - 0.5) * 6.4, HIT, side(n) * (LONG + 0.4)) }
+
+/// The ball `u` of the way through shot `n`, from one racquet to the next. It bounces once on the way.
+pub fn shot(n: u32, u: f32) -> V {
+    let (a, b) = (struck(n), struck(n + 1))
+    let deep = 0.76 + 0.1 * chance(n * 3 + 2)
+    let (first, second) = (deep * SHOT, (1.0 - deep) * SHOT)
+    let t = u * SHOT
+    let y = if t < first {
+        let up = (0.5 * G * first * first - HIT) / first
+        HIT + up * t - 0.5 * G * t * t
+    } else {
+        let w = t - first
+        let up = (0.5 * G * second * second + HIT) / second
+        up * w - 0.5 * G * w * w
+    }
+    v(mix(a.x, b.x, u), y, mix(a.z, b.z, u))
+}
