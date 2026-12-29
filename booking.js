@@ -60,6 +60,8 @@
       this.attachShadow({ mode: 'open' }).append(h('style', { textContent: CSS }), (this.box = h('div', { 'aria-live': 'polite' })));
       this.s = { tab: 'classes', who: 'all', minutes: 60, open: null, contact: { player: '', phone: '' } };
       this.load();
+      // Left open for a while: fresh spots when they come back, unless they're filling in the form.
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && !this.s.open && !this.s.sending) this.load(true); });
     }
     async call(path, body) {
       const offline = "Couldn't connect. Check your internet and try again.";
@@ -75,7 +77,7 @@
       throw new Error(e.code === 'P0001' ? e.message : 'Something went wrong. Please try again.'); // P0001: written for the customer
     }
     set(change) { Object.assign(this.s, change); this.render(); }
-    async load() {
+    async load(quiet) {
       const s = this.s;
       const minutes = s.minutes;
       try {
@@ -85,11 +87,15 @@
           this.call('rpc/my_bookings', { p_device: deviceId() }),
         ]);
         if (minutes === s.minutes) this.set({ classes, slots, mine, error: null }); // else a newer load is on its way
-      } catch (e) { this.set({ error: e.message }); }
+      } catch (e) { if (!quiet) this.set({ error: e.message }); }
     }
     open(id) {
       this.set({ open: id, formError: null, done: null });
-      this.box.querySelector('form')?.closest('.card').scrollIntoView({ block: 'center', behavior: 'smooth' }); // it opens below the fold on a phone
+      const card = this.box.querySelector('form')?.closest('.card');
+      if (!card) return;
+      card.tabIndex = -1;
+      card.focus({ preventScroll: true });
+      card.scrollIntoView({ block: 'center', behavior: 'smooth' }); // it opens below the fold on a phone
     }
     pick(label, on, change) {
       return h('button', { type: 'button', 'aria-pressed': String(on), textContent: label, onclick: () => { this.set({ open: null, ...change }); if (change.minutes) this.load(); } });
@@ -97,7 +103,7 @@
     form(label, send) {
       const { contact, sending, formError } = this.s;
       const field = (key, text, props) =>
-        h('label', {}, text, h('input', { value: contact[key], required: true, oninput: (e) => { contact[key] = e.target.value; }, ...props }));
+        h('label', {}, text, h('input', { name: key, value: contact[key], required: true, oninput: (e) => { contact[key] = e.target.value; }, ...props }));
       return h('form', {
         onsubmit: async (e) => {
           e.preventDefault();
@@ -106,7 +112,7 @@
           try {
             const done = await send({ p_device: deviceId(), p_token: null, p_player: contact.player, p_phone: contact.phone });
             contact.player = ''; // ready for a second child
-            this.set({ sending: false, open: null, done });
+            this.set({ sending: false, open: null, done, booked: true });
             this.scrollIntoView({ behavior: 'smooth' });
           } catch (err) { this.set({ sending: false, formError: err.message }); }
           this.load();
@@ -184,20 +190,31 @@
             if (this.s.confirm !== b.id) return this.set({ confirm: b.id });
             try {
               await this.call('rpc/cancel_booking', { p_device: deviceId(), p_booking: b.id });
-              this.set({ confirm: null, done: `Cancelled: ${b.title}, ${day(b.starts_at)}, ${b.player}.` });
+              this.set({ confirm: null, booked: false, done: `Cancelled: ${b.title}, ${day(b.starts_at)}, ${b.player}.` });
             } catch (e) { this.set({ done: null, error: e.message }); }
             this.load();
           },
         }));
     }
     render() {
+      // Everything is redrawn, so put the cursor back where it was.
+      const at = this.shadowRoot.activeElement;
+      const id = (el) => el.name || el.getAttribute('aria-label') || el.textContent;
+      this.draw();
+      if (!at || at.isConnected) return;
+      const same = [...this.box.querySelectorAll(at.tagName)].filter((el) => id(el) === id(at));
+      if (same.length === 1) same[0].focus({ preventScroll: true });
+    }
+    draw() {
       const { classes, mine, error, done, tab, who } = this.s;
-      if (error) return this.box.replaceChildren(h('p', { className: 'err', textContent: error }), h('button', { type: 'button', textContent: 'Try again', onclick: () => { this.set({ error: null }); this.load(); } }));
+      const confirmed = done && h('div', { className: 'card ok' }, h('div', { className: 'title', textContent: done }),
+        this.s.booked && h('div', { className: 'dim' }, 'To cancel, come back to this page on this device, or email ', h('a', { href: `mailto:${EMAIL}`, textContent: EMAIL }), '. Want reminders? Book in the ', h('a', { href: APP, target: '_blank', rel: 'noopener', textContent: 'All About Tennis app' }), '.'));
+      // A booking that went through must never be hidden by a reload that didn't.
+      if (error) return this.box.replaceChildren(...[confirmed].filter(Boolean), h('p', { className: 'err', textContent: error }), h('button', { type: 'button', textContent: 'Try again', onclick: () => { this.set({ error: null }); this.load(); } }));
       if (!classes) return this.box.replaceChildren(h('p', { textContent: 'Loading the schedule…' }));
       const shown = classes.filter((c) => who === 'all' || c.audience === who);
       this.box.replaceChildren(...[
-        done && h('div', { className: 'card ok' }, h('div', { className: 'title', textContent: done }),
-          h('div', { className: 'dim' }, 'Want reminders and alerts on your phone? Book in the ', h('a', { href: APP, target: '_blank', rel: 'noopener', textContent: 'All About Tennis app' }), '.')),
+        confirmed,
         mine.length > 0 && h('section', {}, h('h3', { textContent: 'Your bookings on this device' }), mine.map((b) => this.mineCard(b))),
         h('div', { className: 'bar' }, this.pick('Classes', tab === 'classes', { tab: 'classes' }), this.pick('Private lessons', tab === 'lessons', { tab: 'lessons' })),
         ...(tab === 'lessons' ? this.lessons() : [
