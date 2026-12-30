@@ -128,7 +128,7 @@ pub fn on_desk(i: u64, s: Seed, n: Now) -> Spot {
     let u = fract(s.a + n.t * 0.22)
     // The far window's feed would cross the text in front of it.
     let which: u64 = if which == 1 { 2 } else { which }
-    let foot = on_screen(which, ACROSS * 0.5, high)
+    let foot = on_screen(which, ACROSS * 0.5, SCREENS[which].high)
     let start = DESK.add(SERVER)
     let bend = v(foot.x, start.y, start.z).toward(start, 0.3)
     let at = start.toward(bend, u).toward(bend.toward(foot, u), u).add(s.lean.mul(16.0 * (1.0 - u * 0.6)))
