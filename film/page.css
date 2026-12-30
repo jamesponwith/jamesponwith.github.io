@@ -1,3 +1,4 @@
+@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(archivo.woff2) format('woff2')}
 :root{
   --night:#070c0f; --deck:#0d1519; --line:#22323a; --chalk:#eef4f2; --mute:#9fb1b3; --optic:#d6f53c; --clay:#ff6a3d;
   --edge:clamp(20px,4.4vw,72px); --out:cubic-bezier(.2,.8,.2,1);
@@ -18,7 +19,8 @@ img,video{display:block;max-width:100%}
 .skip:focus{top:12px}
 
 #film{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;background:var(--night)}
-.still #film{background:url(/film/still.jpg) 60% 50%/cover}
+.still #film{display:none}
+.still main::before{content:'';position:fixed;inset:0;z-index:-1;background:url(/film/still.jpg) 60% 50%/cover}
 
 .top{position:fixed;inset:0 0 auto;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:14px var(--edge)}
 .top a{text-decoration:none;padding:6px 0}

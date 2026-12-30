@@ -29,6 +29,9 @@ marks.forEach((m, i) => m.addEventListener('click', (c) => {
 }))
 
 // ---- The film
+// No film, or the browser took the GPU back: the still picture, and nothing to press.
+const still = () => { root.classList.add('still'); $('.cells').hidden = true; $('#route').hidden = true }
+$('#film').addEventListener('webglcontextlost', still)
 const film = run($('#film'), sections, after)
 film.then((f) => {
   if (calm) { $('.cells').hidden = true; $('#route').hidden = true; return } // stills have no traffic to move
@@ -44,7 +47,7 @@ film.then((f) => {
     if (up !== last && last) said.textContent = up.length === 3 ? 'All three cells are back and sharing the traffic.' : `Traffic is moving to ${[...up].map((n) => `cell ${n}`).join(' and ')}.`
     last = up
   }, 120)
-}, (error) => { console.error(error); root.classList.add('still'); $('.cells').hidden = true; $('#route').hidden = true })
+}, (error) => { console.error(error); still() })
 window.film = film
 
 // ---- All the work, from the same list every design of this site uses. Last, so the film never waits on it.
