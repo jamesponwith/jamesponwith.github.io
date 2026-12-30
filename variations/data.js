@@ -14,7 +14,7 @@ window.SITE = {
     "I'm a systems-minded engineer with a background in competitive tennis and a dual focus on Computer Science and Finance (University of San Diego). That mix shapes how I think about risk, reliability, and the stories data can tell.",
     "I care about architectures that stay composed under load: multi-AZ routing, health evaluation, observability, and controlled failure modes. I also enjoy projects that connect code to the physical world — motion, audio, sport, or people using a product in real time."
   ],
-  stack: ['Go', 'Python', 'Rust', 'AWS (ECS, Route 53, DynamoDB, CloudWatch)', 'Kubernetes', 'Terraform', 'New Relic', 'Temporal', 'Three.js', 'JAX'],
+  stack: ['Go', 'Python', 'Rust', 'AWS (ECS, Route 53, DynamoDB, CloudWatch)', 'Kubernetes', 'Terraform', 'New Relic'],
   stats: [
     { value: '$780B', label: 'card auth volume protected' },
     { value: '~1 min', label: 'MTTR, down 95%' },
