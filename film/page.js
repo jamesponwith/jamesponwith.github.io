@@ -1,5 +1,5 @@
 // The page round the film: which chapter shows, the cells, and the list of work.
-import { run } from './film.js'
+import { open, run } from './film.js'
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -55,10 +55,31 @@ const media = (p) => {
   return `<video src="${m.src}" poster="${m.poster}" muted loop playsinline preload="none" ${calm ? 'controls' : 'data-auto'} aria-label="${esc(p.title)} demo"></video>`
 }
 const link = (l) => `<a href="${l.href}"${/^https?:/.test(l.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(l.label)}</a>`
+// These have a shape of their own in the film. It plays in their row.
+const SCENES = { rocketlab: 10, aegis: 11, strata: 12 }
 $('#list').innerHTML = SITE.projects.map((p) => `<details name="work" id="p-${p.id}">
   <summary><h3>${esc(p.title)}</h3><span class="kind">${esc(p.subtitle)}</span><span>${p.year}</span></summary>
   <div class="more"><div class="text"><p>${esc(p.blurb)}</p>${p.bullets ? `<ul>${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
-  <p class="stack">${p.stack.map(esc).join(', ')}</p>${p.links.length ? `<p class="links">${p.links.map(link).join('')}</p>` : ''}</div>${media(p)}</div>
+  <p class="stack">${p.stack.map(esc).join(', ')}</p>${p.links.length ? `<p class="links">${p.links.map(link).join('')}</p>` : ''}</div><div class="seen">${p.id in SCENES ? `<div class="live" data-scene="${SCENES[p.id]}"></div>` : ''}${media(p)}</div></div>
 </details>`).join('')
 $('#list').addEventListener('toggle', (t) => $$('video[data-auto]', t.target).forEach((v) => t.target.open ? v.play().catch(() => {}) : v.pause()), true)
+// One more canvas, made when the first such row opens, moves to whichever row is open.
+let spare
+$('#list').addEventListener('toggle', async ({ target }) => {
+  const slot = $('.live', target)
+  if (!slot || !target.open) return
+  spare ??= (async () => { const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true'); return { canvas, film: await open(canvas) } })()
+  const { canvas, film } = await spare.catch(() => ({}))
+  if (!film) { slot.remove(); return }
+  slot.append(canvas)
+  let last = performance.now()
+  const draw = (now) => {
+    if (!target.open || canvas.parentNode !== slot) return
+    const r = slot.getBoundingClientRect()
+    if (r.bottom > 0 && r.top < innerHeight) film.draw(+slot.dataset.scene, (now - last) / 1000, [0, 0], calm)
+    last = now
+    if (!calm) requestAnimationFrame(draw)
+  }
+  requestAnimationFrame(draw)
+}, true)
 $('#bio').insertAdjacentHTML('beforeend', SITE.about.map((t) => `<p>${esc(t)}</p>`).join('') + `<p class="stack">${SITE.stack.map(esc).join(', ')}</p>`)

@@ -12,7 +12,10 @@ pub fn film_sizes(mut out: [u32]) {
 
 @export("film_open")
 pub fn film_open(courts: [u16], mut seeds: [Seed], mut state: [State]) {
-    for i in 0u64..LIGHTS { seeds[i] = Seed.make(i, courts[i * 2], courts[i * 2 + 1]) }
+    for i in 0u64..LIGHTS {
+        seeds[i] = Seed.make(i, courts[i * 2], courts[i * 2 + 1])
+        if i >= INK { seeds[i].ink = seeds[i - INK].ink }
+    }
     state[0] = State.new()
 }
 

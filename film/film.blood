@@ -45,25 +45,35 @@ priv struct Key { s: f32, on: V, far: f32, yaw: f32, pitch: f32, shift: [f32; 2]
 priv const NIGHT: V = V { x: 0.010, y: 0.020, z: 0.034 }
 priv const HOME: V = V { x: 5210.0, y: 2030.0, z: -8682.0 }
 
-priv const KEYS: [Key; 15] = [
+priv const KEYS: [Key; 17] = [
     Key { s: 0.0, on: V {}, far: 3.9, yaw: 0.55, pitch: 0.10, shift: [0.34, 0.06], mood: V { x: 0.014, y: 0.022, z: 0.022 } }
     Key { s: 0.3, on: V {}, far: 4.5, yaw: 0.8, pitch: 0.16, shift: [0.34, 0.04], mood: V { x: 0.014, y: 0.022, z: 0.022 } }
     Key { s: 0.95, on: V { x: 0.0, y: -30.0, z: -330.0 }, far: 1050.0, yaw: 0.42, pitch: 0.36, shift: [0.20, 0.10], mood: NIGHT }
     Key { s: 1.4, on: V { x: 0.0, y: -40.0, z: -360.0 }, far: 900.0, yaw: -0.2, pitch: 0.27, shift: [0.18, 0.10], mood: NIGHT }
     Key { s: 1.95, on: V { x: 0.0, y: 900.0, z: -2600.0 }, far: 2650.0, yaw: -0.74, pitch: 0.24, shift: [0.36, 0.16], mood: NIGHT }
     Key { s: 2.4, on: V { x: 0.0, y: 900.0, z: -2600.0 }, far: 2500.0, yaw: -0.42, pitch: 0.16, shift: [0.36, 0.14], mood: NIGHT }
-    Key { s: 2.95, on: V { x: 1800.0, y: 1130.0, z: -4200.0 }, far: 2500.0, yaw: 0.3, pitch: -0.10, shift: [0.30, 0.04], mood: V { x: 0.024, y: 0.016, z: 0.024 } }
-    Key { s: 3.4, on: V { x: 1800.0, y: 1230.0, z: -4200.0 }, far: 2100.0, yaw: 0.85, pitch: -0.24, shift: [0.30, 0.04], mood: V { x: 0.028, y: 0.016, z: 0.020 } }
-    Key { s: 3.95, on: V { x: 3600.0, y: 780.0, z: -6200.0 }, far: 2150.0, yaw: 0.6, pitch: 0.16, shift: [0.24, 0.02], mood: NIGHT }
-    Key { s: 4.4, on: V { x: 3600.0, y: 780.0, z: -6200.0 }, far: 1800.0, yaw: 1.1, pitch: 0.30, shift: [0.24, 0.02], mood: NIGHT }
-    Key { s: 4.95, on: EARTH, far: 1750.0, yaw: 0.42, pitch: 0.22, shift: [0.30, 0.0], mood: V { x: 0.022, y: 0.017, z: 0.026 } }
-    Key { s: 5.4, on: EARTH, far: 1500.0, yaw: -0.28, pitch: 0.12, shift: [0.30, 0.0], mood: V { x: 0.022, y: 0.017, z: 0.026 } }
-    Key { s: 5.95, on: HOME, far: 560.0, yaw: -0.10, pitch: 0.46, shift: [0.22, 0.24], mood: NIGHT }
-    Key { s: 6.3, on: HOME, far: 500.0, yaw: 0.10, pitch: 0.54, shift: [0.22, 0.24], mood: NIGHT }
-    Key { s: 7.0, on: HOME, far: 430.0, yaw: 0.24, pitch: 0.60, shift: [0.20, 0.22], mood: NIGHT }
+    Key { s: 2.95, on: DESK, far: 2500.0, yaw: 0.30, pitch: 0.06, shift: [0.30, 0.06], mood: NIGHT }
+    Key { s: 3.4, on: DESK, far: 2250.0, yaw: -0.12, pitch: 0.10, shift: [0.30, 0.06], mood: NIGHT }
+    Key { s: 3.95, on: LEDGER, far: 2400.0, yaw: 0.50, pitch: 0.30, shift: [0.29, 0.06], mood: V { x: 0.014, y: 0.022, z: 0.024 } }
+    Key { s: 4.4, on: LEDGER, far: 2150.0, yaw: 0.10, pitch: 0.36, shift: [0.29, 0.06], mood: V { x: 0.014, y: 0.022, z: 0.024 } }
+    Key { s: 4.95, on: ROUTER, far: 2250.0, yaw: -0.35, pitch: 0.10, shift: [0.34, 0.08], mood: V { x: 0.020, y: 0.017, z: 0.030 } }
+    Key { s: 5.4, on: ROUTER, far: 2050.0, yaw: 0.15, pitch: 0.16, shift: [0.34, 0.08], mood: V { x: 0.020, y: 0.017, z: 0.030 } }
+    Key { s: 5.95, on: GRAPH, far: 2150.0, yaw: 0.5, pitch: 0.12, shift: [0.34, 0.04], mood: NIGHT }
+    Key { s: 6.4, on: GRAPH, far: 1750.0, yaw: 0.0, pitch: 0.20, shift: [0.34, 0.04], mood: NIGHT }
+    Key { s: 6.95, on: HOME, far: 560.0, yaw: -0.10, pitch: 0.46, shift: [0.22, 0.24], mood: NIGHT }
+    Key { s: 7.3, on: HOME, far: 500.0, yaw: 0.10, pitch: 0.54, shift: [0.22, 0.24], mood: NIGHT }
+    Key { s: 8.0, on: HOME, far: 430.0, yaw: 0.24, pitch: 0.60, shift: [0.20, 0.22], mood: NIGHT }
+]
+
+/// The engine, the dome and the Earth, each alone in the middle of its own picture.
+priv const EXTRAS: [Key; 3] = [
+    Key { s: 10.0, on: V { x: 1800.0, y: 1080.0, z: -4200.0 }, far: 2050.0, yaw: 0.6, pitch: -0.14, shift: [0.0; 2], mood: V { x: 0.028, y: 0.016, z: 0.020 } }
+    Key { s: 11.0, on: V { x: 3600.0, y: 820.0, z: -6200.0 }, far: 1750.0, yaw: 0.8, pitch: 0.24, shift: [0.0; 2], mood: NIGHT }
+    Key { s: 12.0, on: EARTH, far: 1300.0, yaw: 0.1, pitch: 0.16, shift: [0.0; 2], mood: V { x: 0.022, y: 0.017, z: 0.026 } }
 ]
 
 priv fn shot_at(s: f32) -> Key {
+    if s >= EXTRA { return EXTRAS[(s - EXTRA).min(2.0).to_u32().to_u64()] }
     let last = KEYS.len() - 1
     if s <= KEYS[0].s { return KEYS[0] }
     if s >= KEYS[last].s { return KEYS[last] }
@@ -106,9 +116,10 @@ pub fn frame(mut st: State, input: Input, seeds: [Seed], mut was: [V], mut dots:
     let first = st.frames < 0.5
     st.frames += 1.0
     if input.still < 0.5 { st.t += dt }
-    st.s = if first || input.still > 0.5 { input.goal } else { st.s + (input.goal - st.s) * (1.0 - std.f32.exp(-dt * 5.5)) }
+    st.s = if first || input.still > 0.5 || input.goal >= EXTRA { input.goal } else { st.s + (input.goal - st.s) * (1.0 - std.f32.exp(-dt * 5.5)) }
     for i in 0u64..2 { st.look[i] += (input.drift[i] - st.look[i]) * (1.0 - std.f32.exp(-dt * 3.0)) }
-    let s = st.s.max(0.0).min(7.0)
+    let extra = st.s >= EXTRA
+    let s = if extra { st.s } else { st.s.max(0.0).min(8.0) }
 
     // While the routing chapter is up, a cell fails now and then by itself.
     if s > 1.6 && s < 2.6 {
@@ -127,7 +138,8 @@ pub fn frame(mut st: State, input: Input, seeds: [Seed], mut was: [V], mut dots:
     let aspect = input.wide / input.high.max(1.0)
     let tall = unit((1.25 - aspect) / 0.7)
     let far = key.far * mix(1.0, 1.75, tall)
-    let yaw = key.yaw + st.look[0] * 0.10
+    let sway: f32 = if extra { 0.4 * std.f32.sin(st.t * 0.16) } else { 0.0 }
+    let yaw = key.yaw + sway + st.look[0] * 0.10
     let pitch = key.pitch + st.look[1] * 0.06
     let back = v(std.f32.cos(pitch) * std.f32.sin(yaw), std.f32.sin(pitch), std.f32.cos(pitch) * std.f32.cos(yaw))
     let eye = key.on.add(back.mul(far))
@@ -143,14 +155,14 @@ pub fn frame(mut st: State, input: Input, seeds: [Seed], mut was: [V], mut dots:
     st.view = view
 
     // Lights
-    let chapter = std.f32.floor(s).min(6.0)
+    let chapter = if extra { std.f32.floor(s) } else { std.f32.floor(s).min(LAST.to_f32()) }
     let through = s - chapter
-    let form = chapter.to_u32()
+    let form = if extra { LAST + 1 + (chapter - EXTRA).to_u32() } else { chapter.to_u32() }
     let light = v(0.80, 0.62, 0.30).unit()
     let rim = v(-0.70, 0.10, -0.62).unit()
     for i in 0u64..LIGHTS {
         let seed = seeds[i]
-        let m = if form < 6 { gone(through, seed.b) } else { 0.0 }
+        let m = if form < LAST { gone(through, seed.b) } else { 0.0 }
         let spot = if m < 1.0 { place(form, i, seed, now) } else { place(form + 1, i, seed, now) }
         if m > 0.0 && m < 1.0 {
             let next = place(form + 1, i, seed, now)
@@ -185,9 +197,9 @@ pub fn frame(mut st: State, input: Input, seeds: [Seed], mut was: [V], mut dots:
     let in_play = shot_now(now.t)
     let toss = ease(0.42, 0.9, s)
     orbs[0] = Orb { at: V {}.toward(in_play, toss), size: 0.955, x: now.tilt[0], y: now.tilt[1], kind: 0.0, gain: if s < 1.8 { 1.0 + toss } else { 0.0 } }
-    let whole = ease(5.5, 5.95, s)
+    let whole: f32 = if extra { 0.0 } else { ease(6.5, 6.95, s) }
     orbs[1] = Orb { at: EARTH, size: GLOBE * 0.992, x: v(1.0, 0.0, 0.0), y: v(0.0, 1.0, 0.0), kind: 1.0, gain: whole }
-    orbs[2] = Orb { at: EARTH, size: GLOBE * LAYERS[0] * 0.97, x: v(1.0, 0.0, 0.0), y: v(0.0, 1.0, 0.0), kind: 2.0, gain: ease(4.6, 5.0, s) * (1.0 - ease(5.4, 5.7, s)) }
+    orbs[2] = Orb { at: EARTH, size: GLOBE * LAYERS[0] * 0.97, x: v(1.0, 0.0, 0.0), y: v(0.0, 1.0, 0.0), kind: 2.0, gain: if form > 9 { 1.0 } else { 0.0 } }
 
     let shutter = if input.still > 0.5 { 0.0 } else { (0.012 / dt.max(0.004)).min(1.0) }
     Scene { view, before, right, focus: far, up, blur: if s < 0.5 { 0.004 } else { 0.0055 }, ahead, shutter, eye, count: count.to_f32(), lens: [fx, fy, shift[0], shift[1]], mood: key.mood, s }
@@ -224,7 +236,7 @@ priv fn strokes(s: f32, now: Now, eye: V, mut dots: [Dot]) -> u64 {
         dots[at] = Dot { a: shot_now(now.t - 0.03), b: ball, hue: OPTIC.mul(9.0 * court * ease(0.7, 0.9, s)), wide: 3.0, kind: 2.0, late: 1.0 }
         at += 1
     }
-    let raids = ease(3.6, 3.95, s) * (1.0 - ease(4.45, 4.7, s))
+    let raids: f32 = if s >= EXTRA + 1.0 && s < EXTRA + 2.0 { 1.0 } else { 0.0 }
     if raids > 0.0 {
         for k in 0u64..RAIDS {
             let (way, u) = raid(k, now.t)
@@ -234,7 +246,14 @@ priv fn strokes(s: f32, now: Now, eye: V, mut dots: [Dot]) -> u64 {
             at += 1
         }
     }
-    let home = ease(5.75, 5.98, s)
+    let ledger = ease(3.6, 3.95, s) * (1.0 - ease(4.4, 4.7, s))
+    if ledger > 0.0 {
+        for z in [-215.0f32, 0.0, 215.0] {
+            dots[at] = Dot { a: LEDGER.add(v(-680.0, 0.0, z)), b: LEDGER.add(v(680.0, 0.0, z)), hue: CHALK.mul(1.1 * ledger), wide: 1.8, kind: 2.0, late: 1.0 }
+            at += 1
+        }
+    }
+    let home: f32 = if s >= EXTRA { 0.0 } else { ease(6.75, 6.98, s) }
     if home > 0.0 {
         let nyc = globe(40.74, -73.99)
         let beat = fract(now.t * 0.4)

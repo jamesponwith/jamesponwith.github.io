@@ -1,0 +1,270 @@
+/// Four shapes for four repositories: phux, card-auth-saga, llm-resiliency-router, ramp-graph.
+namespace film
+
+pub const DESK: V = V { x: 1800.0, y: 1300.0, z: -4200.0 }
+pub const LEDGER: V = V { x: 3600.0, y: 700.0, z: -5900.0 }
+pub const ROUTER: V = V { x: 5700.0, y: 1500.0, z: -6900.0 }
+pub const GRAPH: V = V { x: 7300.0, y: 1100.0, z: -8900.0 }
+
+// ---- phux: one session on three screens
+
+/// What `phux agent list` says, near enough.
+priv const SAID: str = "$ phux agent list\n@1 claude working\n@2 codex blocked\n@3 opencode idle"
+/// Where the state begins on each line.
+priv const STATE_AT: [f32; 4] = [99.0, 10.0, 9.0, 12.0]
+/// Letters a to z, then @ $ 1 2 3 and a blank: five columns each, the top row in the lowest bit.
+priv const LETTERS: [[u8; 5]; 32] = [
+    [0x20, 0x54, 0x54, 0x54, 0x78], [0x7f, 0x48, 0x44, 0x44, 0x38], [0x38, 0x44, 0x44, 0x44, 0x20], [0x38, 0x44, 0x44, 0x48, 0x7f]
+    [0x38, 0x54, 0x54, 0x54, 0x18], [0x08, 0x7e, 0x09, 0x01, 0x02], [0x18, 0xa4, 0xa4, 0xa4, 0x7c], [0x7f, 0x08, 0x04, 0x04, 0x78]
+    [0x00, 0x44, 0x7d, 0x40, 0x00], [0x20, 0x40, 0x44, 0x3d, 0x00], [0x7f, 0x10, 0x28, 0x44, 0x00], [0x00, 0x41, 0x7f, 0x40, 0x00]
+    [0x7c, 0x04, 0x18, 0x04, 0x78], [0x7c, 0x08, 0x04, 0x04, 0x78], [0x38, 0x44, 0x44, 0x44, 0x38], [0xfc, 0x24, 0x24, 0x24, 0x18]
+    [0x18, 0x24, 0x24, 0x28, 0xfc], [0x7c, 0x08, 0x04, 0x04, 0x08], [0x48, 0x54, 0x54, 0x54, 0x20], [0x04, 0x3f, 0x44, 0x40, 0x20]
+    [0x3c, 0x40, 0x40, 0x20, 0x7c], [0x1c, 0x20, 0x40, 0x20, 0x1c], [0x3c, 0x40, 0x30, 0x40, 0x3c], [0x44, 0x28, 0x10, 0x28, 0x44]
+    [0x1c, 0xa0, 0xa0, 0xa0, 0x7c], [0x44, 0x64, 0x54, 0x4c, 0x44], [0x32, 0x49, 0x79, 0x41, 0x3e], [0x24, 0x2a, 0x7f, 0x2a, 0x12]
+    [0x00, 0x42, 0x7f, 0x40, 0x00], [0x42, 0x61, 0x51, 0x49, 0x46], [0x21, 0x41, 0x45, 0x4b, 0x31], [0x00, 0x00, 0x00, 0x00, 0x00]
+]
+
+priv fn letter(c: u8) -> u64 {
+    if c >= 97 && c <= 122 { return (c - 97).to_u64() }
+    if c == 64 { return 26 }
+    if c == 36 { return 27 }
+    if c >= 49 && c <= 51 { return (c - 21).to_u64() }
+    31
+}
+
+/// Lit pixel `want` of the text: its column, its row in the line, and the line. Past the last one, a line of -1.
+pub fn ink(want: u64) -> V {
+    let text: [u8] = SAID
+    let left = want
+    let (x, line): (f32, f32) = (0.0, 0.0)
+    for i in 0..text.len() {
+        if text[i] == 10 {
+            x = 0.0
+            line += 1.0
+            continue
+        }
+        let shape = LETTERS[letter(text[i])]
+        for j in 0u64..5 {
+            for r in 0u32..8 {
+                if (shape[j].to_u32() >> r) & 1 == 0 { continue }
+                if left == 0 { return v(x * 6.0 + j.to_f32(), r.to_f32(), line) }
+                left -= 1
+            }
+        }
+        x += 1.0
+    }
+    v(0.0, 0.0, -1.0)
+}
+
+/// A screen: where it hangs, how big a pixel of text is on it, how tall it is in those pixels, and its turn.
+@derive(Copy)
+priv struct Screen { at: V, k: f32, high: f32, yaw: f32 }
+priv const SCREENS: [Screen; 3] = [
+    Screen { at: V { x: 0.0, y: 0.0, z: 0.0 }, k: 8.4, high: 84.0, yaw: 0.0 }
+    Screen { at: V { x: 330.0, y: 520.0, z: -420.0 }, k: 5.4, high: 74.0, yaw: -0.30 }
+    Screen { at: V { x: 560.0, y: -290.0, z: 330.0 }, k: 2.1, high: 220.0, yaw: -0.22 }
+]
+priv const ACROSS: f32 = 118.0
+priv const SERVER: V = V { x: -80.0, y: -640.0, z: -260.0 }
+
+/// A place on a screen, in its pixels from the top left.
+priv fn on_screen(which: u64, x: f32, y: f32) -> V {
+    let q = SCREENS[which]
+    let (flat, high) = ((x - ACROSS * 0.5) * q.k, (q.high * 0.5 - y) * q.k)
+    DESK.add(q.at).add(v(flat * std.f32.cos(q.yaw), high, 0.0 - flat * std.f32.sin(q.yaw)))
+}
+
+priv fn screen_of(pick: f32) -> u64 { if pick < 0.56 { 0 } else if pick < 0.82 { 1 } else { 2 } }
+
+pub fn on_desk(i: u64, s: Seed, n: Now) -> Spot {
+    let clock = fract(n.t / 13.0) * 13.0
+    let wipe = 1.0 - ease(12.3, 12.9, clock)
+    if i < 22000 {
+        let which = screen_of(chance((i / INK).to_u32() * 3 + 40))
+        let (column, line) = (std.f32.floor(s.ink.x / 6.0), s.ink.z)
+        // The command is typed; the answer comes a line at a time.
+        let due = if line < 0.5 { 0.5 + column * 0.075 } else { 2.2 + line * 0.16 }
+        let shown = ease(due, due + 0.12, clock) * wipe
+        let is_state = column >= STATE_AT[line.to_u32().to_u64()]
+        let hue = if !is_state { CHALK.mul(if line < 0.5 { 0.62 } else { 0.40 }) } else if line < 1.5 { OPTIC.mul(0.8) } else if line < 2.5 { CLAY.mul(1.3 + 0.8 * std.f32.sin(n.t * 5.0)) } else { HARD.toward(CHALK, 0.35).mul(0.5) }
+        let at = on_screen(which, 6.0 + s.ink.x + s.a * 0.86, 13.0 + line * 11.0 + s.ink.y + s.b * 0.86)
+        return Spot { at, hue: hue.mul(shown), wide: if which == 0 { 1.5 } else { 1.0 } }
+    }
+    let which = screen_of(chance(i.to_u32() + 611))
+    let high = SCREENS[which].high
+    if i < 28500 {
+        // The edge of the window, its title bar and its three buttons.
+        if i % 12 == 0 {
+            let a = s.a * TAU
+            let r = std.f32.sqrt(s.b) * 1.1
+            let k = (i / 12 % 3).to_f32()
+            return Spot { at: on_screen(which, 5.0 + k * 4.2 + r * std.f32.cos(a), 4.2 + r * std.f32.sin(a)), hue: (if k < 0.5 { CLAY } else if k < 1.5 { AMBER } else { OPTIC }).mul(0.6), wide: 1.2 }
+        }
+        let round = s.a * (ACROSS * 3.0 + high * 2.0)
+        let (x, y): (f32, f32) = if round < ACROSS { (round, 0.0) } else if round < ACROSS * 2.0 { (round - ACROSS, high) } else if round < ACROSS * 3.0 { (round - ACROSS * 2.0, 8.4) } else if round < ACROSS * 3.0 + high { (0.0, round - ACROSS * 3.0) } else { (ACROSS, round - ACROSS * 3.0 - high) }
+        return Spot { at: on_screen(which, x, y), hue: HARD.toward(CHALK, 0.4).mul(0.62), wide: 1.2 }
+    }
+    if i < 35000 {
+        // The pane below: an agent's output, going by.
+        let top = 60.0
+        let roll = n.t * 1.6
+        let rows = std.f32.floor((high - top - 3.0) / 4.0)
+        let row = std.f32.floor(s.b * rows)
+        let y = top + (row + 1.0 - fract(roll)) * 4.0
+        let id = (row + std.f32.floor(roll)).to_u32()
+        let x = std.f32.floor(s.a * 100.0)
+        let word = chance(id * 131 + (x / 7.0).to_u32())
+        let long = 24.0 + 74.0 * chance(id * 17 + 3)
+        let lit = if x < long && word > 0.22 { unit((y - top) / 5.0) } else { 0.0 }
+        let tone = if chance(id * 7 + 1) < 0.2 { OPTIC } else { HARD.toward(CHALK, 0.45) }
+        return Spot { at: on_screen(which, 6.0 + x + s.lean.x, y + s.lean.y), hue: tone.mul(0.26 * lit), wide: 1.3 }
+    }
+    // The server underneath keeps every screen fed.
+    if i < 36400 {
+        let ring = (i % 4).to_f32()
+        let a = s.a * TAU + n.t * (0.4 + 0.1 * ring)
+        return Spot { at: DESK.add(SERVER).add(v((70.0 + ring * 22.0) * std.f32.cos(a), 0.0, (70.0 + ring * 22.0) * std.f32.sin(a))), hue: OPTIC.mul(0.7), wide: 1.6 }
+    }
+    let u = fract(s.a + n.t * 0.22)
+    // The far window's feed would cross the text in front of it.
+    let which: u64 = if which == 1 { 2 } else { which }
+    let foot = on_screen(which, ACROSS * 0.5, high)
+    let start = DESK.add(SERVER)
+    let bend = v(foot.x, start.y, start.z).toward(start, 0.3)
+    let at = start.toward(bend, u).toward(bend.toward(foot, u), u).add(s.lean.mul(16.0 * (1.0 - u * 0.6)))
+    Spot { at, hue: OPTIC.mul(0.55 * unit(u * 8.0) * unit((1.0 - u) * 8.0)), wide: 1.6 }
+}
+
+// ---- card-auth-saga: every posting lands twice, and the two sides sum to zero
+
+/// One card's story from the README, in dollars: a hold, a raise, two captures, a refund, a dispute.
+priv const AMOUNTS: [f32; 6] = [400.0, 100.0, 200.0, 250.0, 50.0, 50.0]
+
+pub fn on_ledger(i: u64, s: Seed, n: Now) -> Spot {
+    if i < 33000 {
+        let (column, row, credit) = (i % 9, i / 9 % 3, i / 27 % 2 == 0)
+        let scroll = n.t * 0.32 + row.to_f32() * 0.37
+        let place = column.to_f32() - fract(scroll)
+        let id = std.f32.floor(scroll).to_u32() + column.to_u32() + row.to_u32() * 1000
+        let born = ease(0.0, 1.3, 8.0 - place) * ease(-1.0, 0.0, place)
+        // Some holds are never captured. Both sides go back down together.
+        let undone = chance(id * 3 + 1) < 0.2
+        let (warn, left): (f32, f32) = if undone { (ease(-5.8, -5.2, 0.0 - place), 1.0 - ease(-4.6, -3.2, 0.0 - place)) } else { (0.0, 1.0) }
+        let high = AMOUNTS[(id % 6).to_u64()] * 0.46 * born * left
+        let lid = i / 54 % 4 == 0
+        let layer = if lid { high } else { std.f32.floor(s.b * high / 13.0) * 13.0 }
+        let r = if lid { 54.0 * std.f32.sqrt(s.b) } else { 54.0 }
+        let a = s.a * TAU
+        let y = 9.0 + layer
+        let tone = (if credit { OPTIC.mul(0.62) } else { HARD.toward(CHALK, 0.18).mul(0.95) }).toward(CLAY.mul(1.3), warn)
+        let at = v((place - 3.6) * 150.0 + r * std.f32.cos(a), if credit { y } else { 0.0 - y }, (row.to_f32() - 1.0) * 215.0 + r * std.f32.sin(a))
+        return Spot { at: LEDGER.add(at), hue: tone.mul((0.25 + 0.75 * unit(high / 150.0)) * unit(high / 14.0)), wide: 1.6 }
+    }
+    // The line they meet at.
+    let x = std.f32.floor(s.a * 60.0) / 60.0 * 2.0 - 1.0
+    let z = std.f32.floor(s.b * 26.0) / 26.0 * 2.0 - 1.0
+    let across = i % 2 == 0
+    let at = v((if across { s.a * 2.0 - 1.0 } else { x }) * 680.0, 0.0, (if across { z } else { s.b * 2.0 - 1.0 }) * 370.0)
+    Spot { at: LEDGER.add(at), hue: CHALK.mul(0.10), wide: 1.3 }
+}
+
+// ---- llm-resiliency-router: a provider fails, and the stream bends to the next
+
+priv const CLIENT: V = V { x: -640.0, y: -120.0, z: 160.0 }
+priv const PROVIDERS: [V; 3] = [V { x: 40.0, y: 300.0, z: -240.0 }, V { x: 440.0, y: -30.0, z: 120.0 }, V { x: -20.0, y: -360.0, z: -60.0 }]
+priv const TURN: f32 = 7.0
+
+/// Which provider takes the requests, and for how many seconds it has.
+pub fn serving(t: f32) -> (u64, f32) {
+    let k = std.f32.floor(t / TURN)
+    (k.to_u32().to_u64() % 3, t - k * TURN)
+}
+
+priv fn wire(k: u64, u: f32, side: f32) -> V {
+    let end = PROVIDERS[k]
+    let bend = CLIENT.toward(end, 0.55).add(v(-60.0, side * 150.0, 260.0 * side))
+    CLIENT.toward(bend, u).toward(bend.toward(end, u), u)
+}
+
+pub fn on_router(i: u64, s: Seed, n: Now) -> Spot {
+    let (k, since) = serving(n.t)
+    let was = (k + 2) % 3
+    if i < 17000 {
+        // Requests go out in white. Tokens come back in yellow.
+        let back = i % 5 < 3
+        let run = fract(s.a + n.t * (0.17 + 0.03 * s.b))
+        let u = if back { 1.0 - run } else { run }
+        let moved = ease(0.35 + u * 0.7, 0.75 + u * 0.7, since)
+        let side: f32 = if back { 1.0 } else { -1.0 }
+        let turn = u * 26.0 + s.a * 97.0 + n.t * side
+        let wide = 9.0 + 16.0 * s.b
+        let at = wire(was, u, side).toward(wire(k, u, side), moved).add(v(0.0, wide * std.f32.cos(turn), wide * std.f32.sin(turn)))
+        let beat = 0.16 + 1.0 * near(fract(u * 11.0 + n.t * side * 1.1) - 0.5, 0.32)
+        let lost = near(since - 0.45 - u * 0.5, 0.35)
+        let hue = (if back { OPTIC.mul(0.62) } else { CHALK.mul(0.5) }).toward(CLAY, lost).mul(beat * unit(run * 14.0) * unit((1.0 - run) * 14.0))
+        return Spot { at: ROUTER.add(at), hue, wide: 1.8 }
+    }
+    if i < 38000 {
+        let which = i % 3
+        let shell = 1.0 - std.f32.sqrt(s.b)
+        let p = even(chance(i.to_u32() + 23) * 7000.0, 7000.0)
+        let sick = if which == was { ease(0.0, 0.3, since) * (1.0 - ease(3.6, 5.0, since)) } else { 0.0 }
+        let busy = if which == k { ease(0.6, 1.5, since) } else if which == was { 1.0 - ease(0.0, 0.3, since) } else { 0.0 }
+        let r = 168.0 * (1.0 - shell)
+        let (sn, cs) = (std.f32.sin(n.t * (0.3 - shell * 0.22)), std.f32.cos(n.t * (0.3 - shell * 0.22)))
+        let q = v(p.x * cs - p.z * sn, p.y, p.x * sn + p.z * cs)
+        // Thought runs through the busy one in bands.
+        let band = near(fract(p.y * 2.2 + n.t * 0.9 + shell * 0.3) - 0.5, 0.16)
+        let shake = s.lean.mul(sick * (60.0 + 190.0 * s.b))
+        let day = 0.12 + 0.88 * unit(q.dot(v(0.62, 0.62, 0.48)) * 0.9 + 0.15)
+        let calm = HARD.toward(CHALK, 0.2).mul(0.55 * day)
+        let hue = calm.toward(OPTIC.mul(0.35 * day + 1.0 * band), busy).toward(CLAY.mul(0.9), sick)
+        return Spot { at: ROUTER.add(PROVIDERS[which]).add(q.mul(r)).add(shake), hue, wide: 1.6 }
+    }
+    let a = s.a * TAU
+    let r = 40.0 + 12.0 * (i % 3).to_f32()
+    Spot { at: ROUTER.add(CLIENT).add(v(r * std.f32.cos(a) * 0.3, r * std.f32.sin(a), r * std.f32.cos(a))), hue: CHALK.mul(0.35), wide: 1.7 }
+}
+
+// ---- ramp-graph: a graph that grows by appending, and can be seen as it stood at any point
+
+priv const GROUPS: u32 = 13
+priv const NODES: u32 = 546
+
+/// Where node `j` is. The first of each group is its hub.
+priv fn node(j: u32) -> V {
+    let (group, k) = (j % GROUPS, j / GROUPS)
+    let middle = even(group.to_f32(), GROUPS.to_f32()).mul(330.0 + 90.0 * chance(group + 900))
+    if k == 0 { return middle }
+    middle.add(even(k.to_f32(), 42.0).mul(70.0 + 95.0 * chance(j + 1300)))
+}
+
+/// The older node that node `j` was linked to when it was added.
+pub fn parent(j: u32) -> u32 {
+    let (group, k) = (j % GROUPS, j / GROUPS)
+    if k == 0 { return if group == 0 { 0 } else { (chance(j + 70) * group.to_f32()).to_u32() } }
+    if chance(j + 210) < 0.12 { return (chance(j + 330) * (j - 1).to_f32()).to_u32() }
+    let old = chance(j + 450)
+    group + GROUPS * (old * old * k.to_f32()).to_u32()
+}
+
+pub fn in_graph(i: u64, s: Seed, n: Now) -> Spot {
+    let j = i.to_u32() % NODES
+    // The log grows, holds, and is wound back.
+    let clock = fract(n.t / 16.0)
+    let log = mix(0.25, 1.05, ease(0.0, 0.45, clock) * (1.0 - ease(0.82, 0.98, clock)))
+    let age = log - j.to_f32() / NODES.to_f32()
+    let here = ease(0.0, 0.035, age)
+    let fresh = near(age - 0.03, 0.07)
+    let (from, to) = (node(parent(j)), node(j))
+    let is_node = i / NODES.to_u64() % 7 < 2
+    let hub = j < GROUPS
+    let p = if is_node { to.add(even(chance(i.to_u32() + 19) * 400.0, 400.0).mul(if hub { 17.0 } else { 5.5 })) } else { from.toward(to, s.a * here).add(s.lean.mul(1.6)) }
+    // A query leaves the first hub and lights what it reaches.
+    let far = p.sub(node(0)).size()
+    let wave = near(fract(n.t / 5.0) * 1300.0 - far, 75.0)
+    let (sn, cs) = (std.f32.sin(n.t * 0.09), std.f32.cos(n.t * 0.09))
+    let q = v(p.x * cs - p.z * sn, p.y, p.x * sn + p.z * cs)
+    let tone = if is_node { (if hub { AMBER.toward(CHALK, 0.3).mul(0.5) } else { CHALK.mul(0.2) }) } else { HARD.toward(CHALK, 0.15).mul(0.5) }
+    Spot { at: GRAPH.add(q), hue: tone.add(OPTIC.mul((if is_node { 0.8 } else { 1.7 }) * wave)).add(CLAY.mul(1.6 * fresh)).mul(here), wide: if is_node { 1.7 } else { 1.2 } }
+}

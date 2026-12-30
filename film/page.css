@@ -20,16 +20,18 @@ img,video{display:block;max-width:100%}
 #film{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;background:var(--night)}
 .still #film{background:url(/film/still.jpg) 60% 50%/cover}
 
-.top{position:fixed;inset:0 0 auto;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:18px var(--edge);transition:translate .4s var(--out)}
+.top{position:fixed;inset:0 0 auto;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:14px var(--edge)}
 .top a{text-decoration:none;padding:6px 0}
-.top nav{display:flex;gap:clamp(14px,2.4vw,32px);font-size:16px}
+.top nav{display:flex;align-items:center;gap:clamp(14px,2.4vw,32px);font-size:16px}
 .top nav a:hover,.links a:hover,footer a:hover{color:var(--optic)}
 .mark{font-weight:700;letter-spacing:-.01em;opacity:0;transition:opacity .4s}
 .past .mark,.mark:focus-visible{opacity:1}
-.after .top{translate:0 -110%}
-.after .top:focus-within{translate:0 0;background:var(--night)}
+.after .top{background:var(--night)}
+.ico{display:flex}
+.ico svg{width:20px;height:20px;fill:currentColor}
+#after section{scroll-margin-top:60px}
 
-/* The scoreboard is the way through: tennis has seven scores, the film seven chapters. */
+/* The scoreboard is the way through: the scores of a tennis game, then the match. */
 .score{position:fixed;z-index:10;right:var(--edge);top:50%;translate:0 -50%;display:flex;flex-direction:column;align-items:flex-end;transition:opacity .4s}
 .score a{text-decoration:none;color:#c3d0d0;text-shadow:0 0 10px var(--night),0 0 3px var(--night);font-size:15px;font-variant-numeric:tabular-nums;line-height:1;padding:9px 0 9px 24px;transition:color .3s,font-size .4s var(--out)}
 .score a:hover{color:var(--chalk)}
@@ -64,7 +66,7 @@ main{position:relative}
 #after{position:relative;z-index:5;background:var(--night)}
 .work{padding:clamp(80px,12vw,170px) var(--edge) clamp(60px,8vw,120px)}
 .work>h2,.about h2{font-size:clamp(44px,7vw,112px);margin-bottom:clamp(28px,4vw,56px)}
-details{border-top:1px solid var(--line)}
+details{scroll-margin-top:60px;border-top:1px solid var(--line)}
 details:last-child{border-bottom:1px solid var(--line)}
 summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px 24px;align-items:baseline;padding:18px 0;transition:color .2s,padding .4s var(--out)}
 summary::-webkit-details-marker{display:none}
@@ -78,6 +80,9 @@ summary:hover,[open]>summary{color:var(--optic)}
 .more ul{margin:0;padding-left:1.1em;display:grid;gap:8px}
 .more .stack{color:var(--mute);font-size:16px}
 .more :is(img,video,pre){width:100%;border-radius:6px;background:var(--deck)}
+.seen{display:grid;gap:14px}
+.live{aspect-ratio:16/10}
+.live canvas{display:block;width:100%;height:100%;border-radius:6px}
 .more pre{margin:0;padding:24px;font:400 14px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 
 .about{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,6vw,110px);padding:0 var(--edge) clamp(80px,12vw,170px);align-items:end}

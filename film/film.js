@@ -133,8 +133,8 @@ export async function open(canvas, base = new URL('.', import.meta.url)) {
     fail: (cell) => e.film_fail(state, 1, cell) === 1,
     /** What the router is doing: each cell's health and its share of the traffic. */
     cells: () => { const c = new Float32Array(e.memory.buffer, state, 9); return [0, 1, 2].map((i) => ({ up: c[6 + i] <= 0, share: c[3 + i] })) },
-    /** Draws fewer pixels, for a GPU that cannot keep up. */
-    easier: () => { if (detail > 0.5) detail *= 0.8 },
+    /** The part of full resolution to draw at. */
+    detail: (part) => { detail = part },
   }
 }
 
@@ -142,7 +142,7 @@ export async function open(canvas, base = new URL('.', import.meta.url)) {
 export async function run(canvas, sections, after) {
   const film = await open(canvas)
   const drift = [0, 0]
-  let last = 0, slow = 0, drawn = -1
+  let last = 0, drawn = -1, part = 1, spent = 0, frames = 0, before = 0
   const goal = () => {
     const middle = innerHeight / 2, at = sections.map((s) => { const r = s.getBoundingClientRect(); return r.top + r.height / 2 - middle })
     if (at[0] >= 0) return 0
@@ -164,8 +164,16 @@ export async function run(canvas, sections, after) {
     }
     drawn = -1
     film.draw(goal(), passed, drift, false)
-    slow = passed > 0.026 && passed < 0.2 ? slow + 1 : Math.max(slow - 1, 0)
-    if (slow > 45) { film.easier(); slow = 0 }
+    // A GPU that cannot keep up gets fewer pixels. If that does not help, the browser is holding the rate down
+    // (30 a second in low power mode), so the sharp picture comes back for good.
+    if (part === 0 || passed <= 0 || passed > 0.2) return
+    spent += passed
+    if (++frames < 60) return
+    const each = spent / frames
+    spent = frames = 0
+    if (before && each > before * 0.93) { part = 0; film.detail(1) }
+    else if (each > 0.024 && part > 0.5) { before = each; part *= 0.8; film.detail(part) }
+    else before = 0
   }
   addEventListener('pointermove', (p) => { if (p.pointerType !== 'touch') { drift[0] = p.clientX / innerWidth * 2 - 1; drift[1] = p.clientY / innerHeight * 2 - 1 } }, { passive: true })
   requestAnimationFrame(frame)

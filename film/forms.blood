@@ -1,4 +1,4 @@
-/// The seven shapes the lights take. Each answers where one light is, and its colour.
+/// The shapes the lights take: eight for the page's chapters, then three for rows in its list. Each answers where one light is, and its colour.
 namespace film
 
 pub const LIGHTS: u64 = 39534
@@ -7,7 +7,9 @@ priv const M: f32 = 30.3 // units in a metre: the court is true to the ball
 /// What never changes about a light.
 @derive(Copy)
 @repr(C)
-pub struct Seed { felt: V, seam: f32, court: V, a: f32, lean: V, b: f32 }
+pub struct Seed { felt: V, seam: f32, court: V, a: f32, lean: V, b: f32, ink: V }
+/// Lit pixels in the text that phux's screens show.
+pub const INK: u64 = 729
 
 /// One light, or one stroke, as the GPU draws it. `kind`: 0 light, 1 felt, 2 stroke.
 @derive(Copy)
@@ -48,6 +50,7 @@ pub fn Seed.make(i: u64, lat: u16, lon: u16) -> Seed {
         a: chance(n * 5 + 4)
         lean: any.sub(felt.mul(any.dot(felt)))
         b: chance(n * 5 + 5)
+        ink: if i < INK { ink(i) } else { V {} }
     }
 }
 
@@ -62,12 +65,20 @@ pub fn place(form: u32, i: u64, s: Seed, n: Now) -> Spot {
         0 => on_ball(s, n)
         1 => on_court(i, s, n)
         2 => on_route(i, s, n)
-        3 => in_engine(i, s, n)
-        4 => on_dome(i, s, n)
-        5 => in_earth(i, s, n)
-        _ => at_home(i, s, n)
+        3 => on_desk(i, s, n)
+        4 => on_ledger(i, s, n)
+        5 => on_router(i, s, n)
+        6 => in_graph(i, s, n)
+        7 => at_home(i, s, n)
+        8 => in_engine(i, s, n)
+        9 => on_dome(i, s, n)
+        _ => in_earth(i, s, n)
     }
 }
+
+/// The page's last chapter, and where on its scroll the three extra shapes sit.
+pub const LAST: u32 = 7
+pub const EXTRA: f32 = 10.0
 
 priv fn on_ball(s: Seed, n: Now) -> Spot { Spot { at: spin(n, s.felt).mul(1.03), hue: OPTIC.mul(0.5), wide: 0.0056 } }
 

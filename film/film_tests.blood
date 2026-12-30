@@ -37,7 +37,7 @@ test "New York is east of the middle of the country, and the globe is round" {
 test "every shape is finite at every moment" {
     for i in 0u64..400 {
         let seed = Seed.make(i * 98, 28000, 40000)
-        for form in 0u32..7 {
+        for form in 0u32..=10 {
             for t in 0u32..12 {
                 let p = place(form, i * 98, seed, Now { t: 20.0 + t.to_f32() * 3.7, cells: Cells.new(), tilt: [v(1.0, 0.0, 0.0), v(0.0, 1.0, 0.0), v(0.0, 0.0, 1.0)] })
                 assert std.f32.is_finite(p.at.size()) && std.f32.is_finite(p.hue.size())
@@ -45,4 +45,13 @@ test "every shape is finite at every moment" {
             }
         }
     }
+}
+
+test "the terminal text has exactly INK lit pixels" {
+    assert ink(INK - 1).z == 3.0
+    assert ink(INK).z < 0.0
+}
+
+test "every node of the graph is linked to an older one" {
+    for j in 1u32..546 { assert parent(j) < j }
 }

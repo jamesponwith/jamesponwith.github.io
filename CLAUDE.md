@@ -71,8 +71,8 @@ npx tailwindcss@3 -c tailwind.config.js -i assets/css/tailwind.src.css -o assets
 
 ## Architecture Overview
 
-- `index.html`: the home page, seven chapters over a film. Chapter text is in the HTML; the work list and bio come from `variations/data.js`.
-- `film/`: the film. `*.blood` (shapes, camera, shaders, tests) compiles to the committed `film.wasm`; `film.js` hands it to WebGL2, `page.js` and `page.css` are the page. After changing a `.blood` file run `film/build.sh` (needs [Blood](https://blood-lang.org) and a Clang with a WebAssembly backend; set `WASM_CC` if the default has none). `courts.bin` comes from `python3 film/pack_courts.py ../court-finder`.
+- `index.html`: the home page, eight chapters over a film. Chapter text is in the HTML; the work list and bio come from `variations/data.js`.
+- `film/`: the film. `*.blood` (shapes, camera, shaders, tests; `works.blood` holds the four repo chapters, and scenes 10 to 12 play in rows of the work list) compiles to the committed `film.wasm`; `film.js` hands it to WebGL2, `page.js` and `page.css` are the page. After changing a `.blood` file run `film/build.sh` (needs [Blood](https://blood-lang.org) and a Clang with a WebAssembly backend; set `WASM_CC` if the default has none). `courts.bin` comes from `python3 film/pack_courts.py ../court-finder`.
 - `variations/data.js`: the single source of content (`window.SITE`). `variations/sim.js` is the live resiliency-engine simulation shared by `variations/editorial/` and `variations/control-plane/`.
 - `variations/`: alternate home designs (`editorial/`, the home page until December 2026, `control-plane/`, `constellation/`, `os/`) plus a chooser at `variations/index.html`.
 - `classic.html`: the previous home page, frozen, with its own copy of the content.
