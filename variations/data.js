@@ -70,7 +70,7 @@ window.SITE = {
       kind: 'Reinforcement Learning', tags: ['tech', 'sport'], year: 2026,
       blurb: "PPO agent in Google's JAX physics engine: 95.2% interception, 71.7% of serves returned over the net, and self-play rallies that grow from 1.77 to ~1.95 net crossings across two generations — reward hacks and all.",
       stack: ['JAX', 'Brax / MJX', 'PPO', 'Self-play'],
-      media: { type: 'video', src: '/assets/demos/brax-tennis-demo.mp4', poster: '/assets/demos/brax-tennis-demo-poster.jpg' },
+      media: { type: 'video', src: '/assets/demos/brax-tennis-phase3.mp4', poster: '/assets/demos/brax-tennis-phase3-poster.jpg' },
       links: [{ label: 'Writeup', href: '/tennis-part1.html' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/brax-tennis-rl' }]
     },
     {
