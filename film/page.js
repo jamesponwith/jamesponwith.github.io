@@ -82,4 +82,4 @@ $('#list').addEventListener('toggle', async ({ target }) => {
   }
   requestAnimationFrame(draw)
 }, true)
-$('#bio').insertAdjacentHTML('beforeend', SITE.about.map((t) => `<p>${esc(t)}</p>`).join('') + `<p class="stack">${SITE.stack.map(esc).join(', ')}</p>`)
+$('#bio').insertAdjacentHTML('beforeend', SITE.about.map((t) => `<p>${esc(t)}</p>`).join(''))

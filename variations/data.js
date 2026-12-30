@@ -11,8 +11,9 @@ window.SITE = {
   resume: '/assets/Resume/Resume_James_Ponwith.pdf',
   portrait: '/assets/img/JandE.JPEG',
   about: [
-    "I'm a systems-minded engineer with a background in competitive tennis and a dual focus on Computer Science and Finance (University of San Diego). That mix shapes how I think about risk, reliability, and the stories data can tell.",
-    "I care about architectures that stay composed under load: multi-AZ routing, health evaluation, observability, and controlled failure modes. I also enjoy projects that connect code to the physical world — motion, audio, sport, or people using a product in real time."
+    "I grew up playing competitive tennis, then studied computer science and finance at the University of San Diego. Now I work where the two meet: keeping card payments running when something breaks.",
+    "I like systems that fail in small, predictable ways and recover before anyone notices. At work that's mostly Go on AWS and Kubernetes.",
+    "Outside work I build with coding agents like Claude Code, and I build the tools they run on: phux, a terminal that shows which agent needs you, and a router that keeps AI requests flowing when a provider goes down."
   ],
   stack: ['Go', 'Python', 'Rust', 'AWS (ECS, Route 53, DynamoDB, CloudWatch)', 'Kubernetes', 'Terraform', 'New Relic'],
   stats: [

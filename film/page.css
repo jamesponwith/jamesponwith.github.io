@@ -90,7 +90,6 @@ summary:hover,[open]>summary{color:var(--optic)}
 #bio{display:grid;gap:20px}
 #bio h2{margin-bottom:8px}
 #bio p{max-width:36em}
-#bio .stack{color:var(--mute)}
 
 .contact{background:var(--optic);color:#10160a;padding:clamp(70px,10vw,150px) var(--edge) 36px}
 .contact h2{font-size:clamp(68px,15vw,260px);line-height:.8;letter-spacing:-.055em;font-weight:800;margin-left:-.04em}
