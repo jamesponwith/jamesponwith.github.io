@@ -13,7 +13,7 @@ window.SITE = {
   about: [
     "I grew up playing competitive tennis, then studied computer science and finance at the University of San Diego. Now I work where the two meet: keeping card payments running when something breaks.",
     "I like systems that fail in small, predictable ways and recover before anyone notices. At work that's mostly Go on AWS and Kubernetes.",
-    "Outside work I build with coding agents like Claude Code, and I build the tools they run on: phux, a terminal that shows which agent needs you, and a router that keeps AI requests flowing when a provider goes down."
+    "Outside work I build with coding agents, mostly Claude Code and OpenCode. They run on my own machines through phux, which I build with phall. Sessions stay alive and organized on the host, and I can pick them up from any screen, so a remote computer feels like the one in front of me."
   ],
   stack: ['Go', 'Python', 'Rust', 'AWS (ECS, Route 53, DynamoDB, CloudWatch)', 'Kubernetes', 'Terraform', 'New Relic'],
   stats: [
