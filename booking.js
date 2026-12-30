@@ -44,6 +44,8 @@
   const span = (x) => `${clock(x.starts_at)} – ${clock(x.ends_at)}`;
   const details = (...xs) => xs.filter(Boolean).join(' · ');
 
+  const mailed = (who) => `A confirmation is on its way to ${who.p_email.trim()}.`;
+
   let device;
   const deviceId = () => {
     try { device ??= localStorage.getItem('aat.device'); } catch {}
@@ -58,7 +60,7 @@
     connectedCallback() {
       if (this.shadowRoot) return;
       this.attachShadow({ mode: 'open' }).append(h('style', { textContent: CSS }), (this.box = h('div', { 'aria-live': 'polite' })));
-      this.s = { tab: 'classes', who: 'all', minutes: 60, open: null, contact: { player: '', phone: '' } };
+      this.s = { tab: 'classes', who: 'all', minutes: 60, open: null, contact: { player: '', phone: '', email: '' } };
       this.load();
       // Left open for a while: fresh spots when they come back, unless they're filling in the form.
       document.addEventListener('visibilitychange', () => { if (!document.hidden && !this.s.open && !this.s.sending) this.load(true); });
@@ -110,7 +112,7 @@
           if (this.s.sending) return;
           this.set({ sending: true, formError: null });
           try {
-            const done = await send({ p_device: deviceId(), p_token: null, p_player: contact.player, p_phone: contact.phone });
+            const done = await send({ p_device: deviceId(), p_token: null, p_player: contact.player, p_phone: contact.phone, p_email: contact.email });
             contact.player = ''; // ready for a second child
             this.set({ sending: false, open: null, done, booked: true });
             this.scrollIntoView({ behavior: 'smooth' });
@@ -120,9 +122,10 @@
       },
         field('player', "Player's name", { autocomplete: 'name', maxLength: 60 }),
         field('phone', "Phone (a parent's, for juniors)", { type: 'tel', autocomplete: 'tel', maxLength: 20 }),
+        field('email', 'Email (for your confirmation and any changes)', { type: 'email', autocomplete: 'email', maxLength: 254 }),
         formError && h('div', { className: 'err', textContent: formError }),
         h('button', { className: 'go', disabled: Boolean(sending), textContent: sending ? 'Booking…' : label }),
-        h('div', { className: 'dim' }, 'Pay at the academy. Only the coaches see your name and number. ', h('a', { href: PRIVACY, target: '_blank', rel: 'noopener', textContent: 'Privacy policy' })));
+        h('div', { className: 'dim' }, 'Pay at the academy. We use your details only to run your booking. ', h('a', { href: PRIVACY, target: '_blank', rel: 'noopener', textContent: 'Privacy policy' })));
     }
     opener(id, label) {
       return this.s.open !== id && h('button', { type: 'button', textContent: label, onclick: () => this.open(id) });
@@ -144,8 +147,8 @@
         bookable && this.s.open === c.id && this.form(left ? 'Reserve this spot' : 'Join the waitlist', async (who) => {
           const got = await this.call('rpc/book_class', { ...who, p_class: c.id });
           return got === 'waitlist'
-            ? `${who.p_player.trim()} is on the waitlist for ${c.title}, ${day(c.starts_at)}. The academy will contact you if a spot opens.`
-            : `${who.p_player.trim()} is booked: ${c.title}, ${day(c.starts_at)}, ${span(c)}.`;
+            ? `${who.p_player.trim()} is on the waitlist for ${c.title}, ${day(c.starts_at)}. We'll email ${who.p_email.trim()} if a spot opens.`
+            : `${who.p_player.trim()} is booked: ${c.title}, ${day(c.starts_at)}, ${span(c)}. ${mailed(who)}`;
         }));
     }
     byDay(rows, draw) {
@@ -173,7 +176,7 @@
             h('div', { className: 'dim', textContent: details(`Private lesson with ${chosen.coach}`, chosen.location, chosen.price) }),
             this.form('Book this lesson', async (who) => {
               await this.call('rpc/book_lesson', { ...who, p_coach: chosen.coach, p_starts: chosen.starts_at, p_minutes: minutes });
-              return `${who.p_player.trim()} is booked: private lesson with ${chosen.coach}, ${day(chosen.starts_at)}, ${span(chosen)}.`;
+              return `${who.p_player.trim()} is booked: private lesson with ${chosen.coach}, ${day(chosen.starts_at)}, ${span(chosen)}. ${mailed(who)}`;
             })))),
       ];
     }
@@ -208,7 +211,7 @@
     draw() {
       const { classes, mine, error, done, tab, who } = this.s;
       const confirmed = done && h('div', { className: 'card ok' }, h('div', { className: 'title', textContent: done }),
-        this.s.booked && h('div', { className: 'dim' }, 'To cancel, come back to this page on this device, or email ', h('a', { href: `mailto:${EMAIL}`, textContent: EMAIL }), '. Want reminders? Book in the ', h('a', { href: APP, target: '_blank', rel: 'noopener', textContent: 'All About Tennis app' }), '.'));
+        this.s.booked && h('div', { className: 'dim' }, 'To cancel, come back to this page on this device, or reply to the email. Questions? ', h('a', { href: `mailto:${EMAIL}`, textContent: EMAIL }), '. Want reminders? Book in the ', h('a', { href: APP, target: '_blank', rel: 'noopener', textContent: 'All About Tennis app' }), '.'));
       // A booking that went through must never be hidden by a reload that didn't.
       if (error) return this.box.replaceChildren(...[confirmed].filter(Boolean), h('p', { className: 'err', textContent: error }), h('button', { type: 'button', textContent: 'Try again', onclick: () => { this.set({ error: null }); this.load(); } }));
       if (!classes) return this.box.replaceChildren(h('p', { textContent: 'Loading the schedule…' }));
