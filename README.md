@@ -14,7 +14,7 @@ Static HTML on GitHub Pages: no framework, no build step except for the film beh
 | `variations/sim.js` | The live resiliency-engine simulation, shared by Editorial and Control Plane. |
 | `variations/` | Alternate home designs: `editorial/`, `control-plane/`, `constellation/`, `os/`, plus a chooser at `variations/index.html`. |
 | `classic.html` | The previous home page, frozen. It keeps its own copy of the content. |
-| `tennis-part{1,2,3}.html`, `llm-router-lessons.html`, `flywheel-writeup.html` | Long-form writeups. |
+| `tennis-part{1,2,3}.html`, `llm-router-lessons.html`, `ramp-graph.html`, `flywheel-writeup.html` | Long-form writeups. |
 | `card-auth-saga.html`, `aegis.html`, `rocketlab.html` | Project case studies. |
 | `dora.html` | Live DORA metrics, read from each repo's `docs/dora.json`. |
 | `SeniorProject.html`, `posenetdemo.html` | Older project pages: Tello drone writeup and the live PoseNet demo. |
