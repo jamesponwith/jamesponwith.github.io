@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewriting the NSA's graph database in Rust — James Ponwith</title>
+<meta name="description" content="ramp-graph: an append-only graph database with history, 14 to 17 times faster lookups and multi-hop queries, and a search that knows which hubs to skip.">
+<link rel="canonical" href="https://jamesponwith.com/ramp-graph.html">
+<meta property="og:title" content="Rewriting the NSA's graph database in Rust">
+<meta property="og:description" content="ramp-graph: an append-only graph database with history, 14 to 17 times faster lookups and multi-hop queries, and a search that knows which hubs to skip.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://jamesponwith.com/ramp-graph.html">
+<meta property="og:image" content="https://jamesponwith.com/assets/img/ramp-graph.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-31">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Rewriting the NSA's graph database in Rust", "description": "ramp-graph: an append-only graph database with history, 14 to 17 times faster lookups and multi-hop queries, and a search that knows which hubs to skip.", "datePublished": "2026-12-31", "image": "https://jamesponwith.com/assets/img/ramp-graph.jpg", "url": "https://jamesponwith.com/ramp-graph.html", "author": {"@type": "Person", "name": "James Ponwith", "url": "https://jamesponwith.com/"}}</script>
+<link rel="icon" href="assets/img/teddy_bear.PNG">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
+<script>try{var t=localStorage.getItem('ed-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="/assets/css/article.css">
+</head>
+<body>
+<a class="back" href="/">← James Ponwith</a>
+<h1>Rewriting the NSA's graph database in Rust</h1>
+<p class="meta">Dec 31, 2026 · 5 min read</p>
+<div class="tldr"><b>TL;DR</b><ul>
+<li>ramp-graph is a Rust rewrite of LemonGraph, the NSA's open-source graph database. It never overwrites anything, so you can query the graph as it stood at any point in its history.</li>
+<li>On a million nodes and a million edges, it loads nodes and batched edges 5 to 8 times faster than the original and runs point lookups and multi-hop queries 14 to 17 times faster.</li>
+<li>It can also explore a graph too big to copy. On the Offshore Leaks data, it linked pairs of people and companies using 5.4 times fewer edges than breadth-first search at the median.</li>
+</ul></div>
+<p><a href="https://github.com/NationalSecurityAgency/lemongraph">LemonGraph</a> is a graph
+database built around one good idea: the graph is a log. Its storage core is C, and its
+query engine and server are Python. <a href="https://github.com/jamesponwith/ramp-graph">ramp-graph</a> keeps the idea and the
+query language, fixes the bugs I found along the way, and rebuilds the rest in Rust.</p>
+<h2>The graph is a log</h2>
+<p>Every change appends one numbered entry: a node, an edge, a property or a deletion.
+Nothing is removed. When something is deleted or replaced, its record is marked with the
+number of the entry that ended it.</p>
+<p>That one number buys history. To see the graph as it stood before entry 5, keep the
+records that began before 5 and hadn't ended by then.</p>
+<figure>
+<svg class="diagram" viewBox="0 0 680 286" role="img" aria-labelledby="log-t log-d" font-family="'JetBrains Mono',ui-monospace,monospace" font-size="12">
+<title id="log-t">Reading a graph's history from its log</title>
+<desc id="log-d">Six log entries: node alice, node bob, an edge between them, alice's city set to NYC, the city changed to LA, and bob deleted. A view before entry 5 sees alice, bob, the edge and city NYC. The live view sees only alice and city LA.</desc>
+<g fill="currentColor"><text x="8" y="28" opacity=".65">log entry</text><text x="190" y="28" text-anchor="middle" opacity=".65">1</text><text x="262" y="28" text-anchor="middle" opacity=".65">2</text><text x="334" y="28" text-anchor="middle" opacity=".65">3</text><text x="406" y="28" text-anchor="middle" opacity=".65">4</text><text x="478" y="28" text-anchor="middle" opacity=".65">5</text><text x="550" y="28" text-anchor="middle" opacity=".65">6</text>
+<text x="8" y="66">alice</text><path d="M190 62H660" stroke="currentColor" stroke-width="8" stroke-opacity=".28"/><circle cx="190" cy="62" r="5" fill="var(--acc)"/>
+<text x="8" y="102">bob</text><path d="M262 98H550" stroke="currentColor" stroke-width="8" stroke-opacity=".28"/><circle cx="262" cy="98" r="5" fill="var(--acc)"/><path d="M550 90v16" stroke="currentColor" stroke-width="2"/>
+<text x="8" y="138">alice knows bob</text><path d="M334 134H550" stroke="currentColor" stroke-width="8" stroke-opacity=".28"/><circle cx="334" cy="134" r="5" fill="var(--acc)"/><path d="M550 126v16" stroke="currentColor" stroke-width="2"/>
+<text x="8" y="174">alice.city = NYC</text><path d="M406 170H478" stroke="currentColor" stroke-width="8" stroke-opacity=".28"/><circle cx="406" cy="170" r="5" fill="var(--acc)"/><path d="M478 162v16" stroke="currentColor" stroke-width="2"/>
+<text x="8" y="210">alice.city = LA</text><path d="M478 206H660" stroke="currentColor" stroke-width="8" stroke-opacity=".28"/><circle cx="478" cy="206" r="5" fill="var(--acc)"/>
+</g>
+<g stroke="var(--acc)" stroke-width="1.6" stroke-dasharray="4 4"><path d="M442.0 40V236"/><path d="M600 40V236"/></g>
+<g fill="currentColor" text-anchor="middle"><text x="442.0" y="254" font-weight="500">before = 5</text><text x="442.0" y="272" opacity=".65" font-size="11">alice, bob, edge, NYC</text><text x="600" y="254" font-weight="500">live</text><text x="600" y="272" opacity=".65" font-size="11">alice, LA</text></g>
+</svg>
+<figcaption>Each bar is a record's lifetime. A view is a vertical line, and it sees every bar it crosses.</figcaption>
+</figure>
+<p>It also makes the graph easy to watch. A client remembers its place in the log and asks
+for new matches since then, so a standing query only has to look at what changed. Each graph
+is a single LMDB file with ACID transactions, and embedding it needs no server.</p>
+<h2>By the numbers</h2>
+<table>
+<tr><th>Workload</th><th>LemonGraph</th><th>ramp-graph</th><th>Speedup</th></tr>
+<tr><td>Node inserts</td><td>150k/s</td><td>780k/s</td><td>5.2×</td></tr>
+<tr><td>Edge inserts, batched</td><td>110k/s</td><td>845k/s</td><td>7.7×</td></tr>
+<tr><td>Edge inserts, one at a time</td><td>110k/s</td><td>400k/s</td><td>3.6×</td></tr>
+<tr><td>10k point lookups</td><td>0.689 s</td><td>0.048 s</td><td>14×</td></tr>
+<tr><td>Full scan on a property</td><td>3.957 s</td><td>0.654 s</td><td>6.1×</td></tr>
+<tr><td><code>n(type="node1")-&gt;e()-&gt;n()</code></td><td>5.479 s</td><td>0.317 s</td><td>17×</td></tr>
+<tr><td><code>n(type="node1")-n()-n()</code></td><td>30.0 s</td><td>2.04 s</td><td>15×</td></tr>
+</table>
+<p class="foot">1M nodes, 1M properties and 1M edges on an i5-1135G7 laptop. LemonGraph ran on CPython 3.14, one thread each. LemonGraph has no batched edge insert, so that row compares against its ordinary one.</p>
+<h2>Where the write speed came from</h2>
+<p>Mostly from not asking the disk the same question twice. Types, keys and values repeat
+constantly, so each transaction keeps a small cache of the strings it has seen, and
+another of the nodes it knows are alive. Caching took edges from 236k to 400k a second. New log entries always sort last, so they can be appended
+without searching for their place.</p>
+<p>Batching did the rest. An edge has to go into three indexes, and one at a time each insert
+lands somewhere random. <code>edge_batch</code> takes the whole batch and fills each index in
+that index's own order, which turns random writes into sequential ones.</p>
+<h2>Fast reads while someone is writing</h2>
+<p>A log is good to write to and slower to read from, because every hop is another index
+lookup. So ramp-graph can keep a compact in-memory copy of the current graph, which it calls a
+projection. The two-hop query above drops from 317 ms to 20 ms on one thread.</p>
+<p>My first version threw the projection away on every commit. It benchmarked beautifully on
+a graph nobody was writing to. At five commits a second, the median scan went from
+3.5 ms to 65 ms.</p>
+<p>The fix came from the log again. The projection now replays only the entries added
+since it was built, and larger rebuilds happen in the background. With 100 commits a second,
+queries stay within 10% of their speed on a quiet graph.</p>
+<h2>When the graph is too big to copy</h2>
+<p>Often the graph you want lives in someone else's system, and every fetch costs quota,
+time or money. You start from a few people or accounts and work outwards. The trouble is hubs:
+an employer with 100,000 staff connects everyone and tells you nothing.</p>
+<p>The usual answer is a fixed limit on depth or on hub size. In a synthetic world with planted
+answers, every fixed limit I tried failed at least one of four tasks. Sometimes the answer
+really does run through a hub.</p>
+<p>ramp-graph prices the hub instead. Passing through something with <em>d</em> connections costs
+<code>ln(1 + d)</code>, and the search always follows the cheapest route so far. There is no
+depth limit to tune, only a budget of edges to fetch.</p>
+<p>I tested it on the <a href="https://offshoreleaks.icij.org/">ICIJ Offshore Leaks</a> graph,
+which has 2 million nodes and real hubs, including an address with 37,000 links. The task was
+to connect two officers 4 to 6 hops apart, 50 times over:</p>
+<table>
+<tr><th>Policy</th><th>Solved</th><th>Median edges fetched</th><th>Found the cheapest path</th></tr>
+<tr><td>Breadth-first, depth 3</td><td>50/50</td><td>548</td><td>36/50</td></tr>
+<tr><td>Skip hubs over 100 links</td><td>22/50</td><td>—</td><td>21/22</td></tr>
+<tr><td>Skip hubs over 1,000 links</td><td>40/50</td><td>479</td><td>32/40</td></tr>
+<tr><td>Skip hubs over 10,000 links</td><td>47/50</td><td>548</td><td>35/47</td></tr>
+<tr><td><strong>Price the hubs</strong></td><td>50/50</td><td><strong>101</strong></td><td>46/50</td></tr>
+</table>
+<p>The real data also corrected me. In my synthetic world, breadth-first search mostly failed.
+Here it solved every task, and only cost more.</p>
+<h2>Teaching it to choose</h2>
+<p>Next I trained a model to decide what to expand. It learned from the hand-written policy's
+runs, with every option labelled by a program that could see the whole graph. On 296 new
+connection tasks it fetched 16% fewer edges than the hand-written policy. Two more rounds of
+training on its own runs cut another 11%.</p>
+<p>I had expected the gain to come from reading. The model also got answers from
+<a href="https://typesafe.ai/">TypeSafe</a>'s Jev about each entity's text: is this a nominee,
+a shell, a mass-registration address? Without those answers, the same model still fetched 12%
+fewer edges. The difference was too small for 296 tasks to tell apart from noise. Most of the
+win was a better sense of cost.</p>
+<p>The savings weren't free. The hand-written policy found the cheapest path in 270 of the 296
+tasks, and the final model in 195. It was trained to spend less, not to find the most telling
+link, and that's what it does.</p>
+<h2>What it gives up</h2>
+<ul>
+<li><strong>Disk space.</strong> Keeping every version uncompressed, plus the indexes, takes 299 MiB for the
+benchmark graph. That's about the same as LemonGraph and three times
+<a href="https://github.com/LadybugDB/ladybug">LadybugDB</a>, which compresses its columns.</li>
+<li><strong>Compatibility.</strong> The REST API follows LemonGraph's, but the files don't. I also dropped
+the endpoint that ran arbitrary code sent by a client.</li>
+<li><strong>Certainty.</strong> The speed numbers come from one laptop and a synthetic graph. The
+benchmarks are in the repo, so you can check them on yours.</li>
+</ul>
+<hr />
+<p>The <a href="https://github.com/jamesponwith/ramp-graph/blob/main/docs/spec.md">spec</a> has the storage layout, the list of upstream bugs and the
+full scorecard. <a href="https://github.com/jamesponwith/ramp-graph/blob/main/docs/expansion.md">Steered expansion</a> and the
+<a href="https://github.com/jamesponwith/ramp-graph/blob/main/docs/jev.md">learned policy</a> have their own docs, including the experiments that didn't work.</p>
+<p><em>Figures checked against the repo's <code>main</code> branch, December 2026.</em></p>
+<p class="foot">Code: <a href="https://github.com/jamesponwith/ramp-graph">github.com/jamesponwith/ramp-graph</a></p>
+</body>
+</html>

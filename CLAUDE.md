@@ -76,7 +76,7 @@ npx tailwindcss@3 -c tailwind.config.js -i assets/css/tailwind.src.css -o assets
 - `variations/data.js`: the single source of content (`window.SITE`). `variations/sim.js` is the live resiliency-engine simulation shared by `variations/editorial/` and `variations/control-plane/`.
 - `variations/`: alternate home designs (`editorial/`, the home page until December 2026, `control-plane/`, `constellation/`, `os/`) plus a chooser at `variations/index.html`.
 - `classic.html`: the previous home page, frozen, with its own copy of the content.
-- Writeups and project pages (`tennis-part{1,2,3}.html`, `llm-router-lessons.html`, `flywheel-writeup.html`, `card-auth-saga.html`, `aegis.html`, `rocketlab.html`, `SeniorProject.html`, `posenetdemo.html`) share `assets/css/article.css`. `dora.html` reads each repo's `docs/dora.json`.
+- Writeups and project pages (`tennis-part{1,2,3}.html`, `llm-router-lessons.html`, `ramp-graph.html`, `flywheel-writeup.html`, `card-auth-saga.html`, `aegis.html`, `rocketlab.html`, `SeniorProject.html`, `posenetdemo.html`) share `assets/css/article.css`. `dora.html` reads each repo's `docs/dora.json`.
 - `theory-simulations/`: a self-contained atlas of 53 simulations (plain scripts, no dependencies); see its README.
 - `scripts/check_site.py`: stdlib link/asset checker.
 

@@ -47,7 +47,7 @@ window.SITE = {
       blurb: "A Rust rewrite of the NSA's LemonGraph: a log-structured, transactional graph DB on LMDB that can query the graph as it stood at any point in its history. 5.2–7.7× faster inserts and 14–17× faster lookups and queries than upstream on a 1M-node graph, and ahead of LadybugDB on every query benchmarked.",
       stack: ['Rust', 'LMDB', 'LGQL', 'axum'],
       media: { type: 'img', src: '/assets/img/ramp-graph.jpg' },
-      links: [{ label: 'GitHub', href: 'https://github.com/jamesponwith/ramp-graph' }]
+      links: [{ label: 'Writeup', href: '/ramp-graph.html' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/ramp-graph' }]
     },
     {
       id: 'llm-router', title: 'LLM Resiliency Router', subtitle: 'Failover for AI serving',
