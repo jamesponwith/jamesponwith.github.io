@@ -68,7 +68,7 @@ window.SITE = {
     {
       id: 'brax', title: 'Brax Tennis RL', subtitle: 'Teaching an agent to play tennis',
       kind: 'Reinforcement Learning', tags: ['tech', 'sport'], year: 2026,
-      blurb: "PPO agent in Google's JAX physics engine: 95.2% interception, 71.7% of serves returned over the net, and self-play rallies that grow from 1.77 to ~1.95 net crossings across two generations — reward hacks and all.",
+      blurb: "PPO agent in Google's JAX physics engine: 95.2% interception, 71.7% of serves returned over the net, and self-play rallies that grow from 1.77 to ~1.95 net crossings across two generations — reward hacks and all. The clip is a highlight reel: the three longest rallies from 1,000 serves.",
       stack: ['JAX', 'Brax / MJX', 'PPO', 'Self-play'],
       media: { type: 'video', src: '/assets/demos/brax-tennis-phase3.mp4', poster: '/assets/demos/brax-tennis-phase3-poster.jpg' },
       links: [{ label: 'Writeup', href: '/tennis-part1.html' }, { label: 'GitHub', href: 'https://github.com/jamesponwith/brax-tennis-rl' }]
