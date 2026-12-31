@@ -173,17 +173,18 @@ pub fn frame(mut st: State, input: Input, seeds: [Seed], mut was: [V], mut dots:
         }
         let on_ball = form == 0 && m <= 0.0
         if on_ball {
-            // A fibre of felt: combed over, matted near the seam, lit from the upper left and from behind.
+            // A fibre of felt: short and matted, shorter still by the seam, with a stray hair here and there.
             let n = spin(now, seed.felt)
-            let nap = ease(0.03, 0.12, seed.seam)
+            let nap = ease(0.064, 0.16, seed.seam)
+            let stray = ease(0.90, 1.0, seed.b)
             let comb = spin(now, seed.lean)
-            let tip = n.mul(1.0 + nap * (0.012 + 0.04 * seed.a)).add(comb.mul(0.14 * nap))
+            let tip = n.mul(0.990 + nap * (0.005 + 0.013 * seed.a + 0.013 * stray)).add(comb.mul((0.050 + 0.07 * seed.a) * nap))
             let day = unit(n.dot(light) * 0.8 + 0.2)
             let edge = unit(n.dot(rim) * 0.9 + 0.1)
-            let hue = OPTIC.mul((0.018 + 0.62 * day * day) * (0.45 + 0.75 * seed.a)).add(v(0.72, 0.95, 0.42).mul(0.55 * edge * edge * edge))
+            let hue = OPTIC.toward(v(0.92, 0.95, 0.42), 0.35 * seed.b).mul((0.010 + 0.66 * day * day) * (0.30 + 0.80 * seed.a)).add(v(0.72, 0.95, 0.42).mul(0.50 * edge * edge * edge))
             // Fibres are not sorted, so those on the far side are left out: they would show over the near ones.
             let faces = ease(-0.06, 0.06, n.dot(eye.sub(n).unit()))
-            dots[i] = Dot { a: n.mul(0.95), b: tip, hue: hue.mul(nap * faces), wide: spot.wide, kind: 1.0, late: nap * faces }
+            dots[i] = Dot { a: n.mul(0.972), b: tip, hue: hue.mul(faces), wide: 0.0017, kind: 1.0, late: nap * faces }
         } else {
             // A light that starts its round again must not streak across the picture.
             let jumped = was[i].sub(spot.at).size() > 260.0 && m <= 0.0
@@ -196,7 +197,7 @@ pub fn frame(mut st: State, input: Input, seeds: [Seed], mut was: [V], mut dots:
     // Solids
     let in_play = shot_now(now.t)
     let toss = ease(0.42, 0.9, s)
-    orbs[0] = Orb { at: V {}.toward(in_play, toss), size: 0.955, x: now.tilt[0], y: now.tilt[1], kind: 0.0, gain: if s < 1.8 { 1.0 + toss } else { 0.0 } }
+    orbs[0] = Orb { at: V {}.toward(in_play, toss), size: 0.985, x: now.tilt[0], y: now.tilt[1], kind: 0.0, gain: if s < 1.8 { 1.0 + toss } else { 0.0 } }
     let whole: f32 = if extra { 0.0 } else { ease(6.5, 6.95, s) }
     orbs[1] = Orb { at: EARTH, size: GLOBE * 0.992, x: v(1.0, 0.0, 0.0), y: v(0.0, 1.0, 0.0), kind: 1.0, gain: whole }
     orbs[2] = Orb { at: EARTH, size: GLOBE * LAYERS[0] * 0.97, x: v(1.0, 0.0, 0.0), y: v(0.0, 1.0, 0.0), kind: 2.0, gain: if form > 9 { 1.0 } else { 0.0 } }

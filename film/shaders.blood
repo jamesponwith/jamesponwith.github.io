@@ -100,6 +100,10 @@ pub const ORB_PIXEL: str = """
       return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
                  mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
     }
+    float strands(vec3 p) {
+      float a = 1. - abs(2. * noise(p * 58.) - 1.), b = 1. - abs(2. * noise(p * 131.) - 1.);
+      return a * a * .6 + b * b * .4;
+    }
     vec3 seam(float t) { return vec3(.75 * cos(t) + .25 * cos(3. * t), .75 * sin(t) - .25 * sin(3. * t), .8660254 * sin(2. * t)); }
     void main() {
       vec3 ray = normalize(ahead + right * (ndc.x - lens.z) / lens.x + up * (ndc.y - lens.w) / lens.y);
@@ -129,12 +133,21 @@ pub const ORB_PIXEL: str = """
           close = min(close, length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.)));
           a = b;
         }
-        float rubber = 1. - smoothstep(.030, .044, close);
-        float felt = .55 + .5 * noise(p * 46.) * noise(p * 120.) + .3 * noise(p * 9.);
-        float day = clamp(dot(n, light) * .8 + .2, 0., 1.), back = clamp(dot(n, rim) * .9 + .1, 0., 1.);
-        float groove = smoothstep(.02, .10, close);
-        vec3 body = mix(vec3(.44, .62, .06) * felt * mix(.45, 1., groove), vec3(.86, .9, .82), rubber);
-        color = vec4(body * (.015 + .42 * day * day) + vec3(.7, .9, .45) * back * back * back * mix(.12, .3, rubber), 1.) * vec4(vec3(trait.y), 1.);
+        // Felt is a mat of curled strands: ridges of noise, bent by slower noise, and lit by how they lean to the light.
+        vec3 curl = p + .05 * (vec3(noise(p * 13.), noise(p * 13. + 7.3), noise(p * 13. + 19.1)) - .5);
+        vec3 lit = vec3(dot(light, ox), dot(light, oy), dot(light, cross(ox, oy)));
+        float mat = strands(curl), lean = mat - strands(curl + (lit - p * dot(lit, p)) * .006);
+        float cut = close + (noise(p * 34.) - .5) * .010;
+        float felt = smoothstep(.050, .058, cut);
+        float wall = smoothstep(.050, .115, cut);
+        float wrap = dot(n, light) * .8 + .2, day = clamp(wrap, 0., 1.), back = clamp(dot(n, rim) * .9 + .1, 0., 1.);
+        float worn = .72 + .56 * noise(p * 5.);
+        vec3 fuzz = mix(vec3(.20, .36, .02), vec3(.62, .80, .10), mat) * worn * mix(.35, 1., wall) * clamp(1. + lean * 1.5, .35, 1.9);
+        // The seam is bare rubber, a shallow channel: dark where the felt stands over it, with a dull shine.
+        float dip = clamp(close / .050, 0., 1.);
+        vec3 gum = vec3(.86, .85, .68) * (1. - .55 * dip * dip * dip) * (.93 + .14 * noise(p * 60.));
+        float shine = pow(max(dot(n, normalize(light - ray)), 0.), 24.) * .10;
+        color = vec4(mix(gum, fuzz, felt) * (.010 + .52 * day * day) + (1. - felt) * shine + vec3(.7, .9, .45) * back * back * back * mix(.16, .12, felt), 1.) * vec4(vec3(trait.y), 1.);
       } else if (trait.x < 1.5) {
         float edge = pow(1. - max(dot(n, -ray), 0.), 3.5);
         color = vec4((vec3(.001, .003, .008) + vec3(.08, .30, .95) * edge * .11) * trait.y, trait.y);
